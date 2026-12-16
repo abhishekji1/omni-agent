@@ -1,33 +1,54 @@
-# OmniAgency v4 local configuration; do not commit if it contains private paths.
+# OmniAgency v5 local configuration; do not commit if it contains private paths.
 languages: [Python, JavaScript]
 frontend: ReactJS
 backend_preference: FastAPI
 # Match stack to scale: tier S demos use plain Python, Streamlit or a single HTML page;
 # React + FastAPI only when a multi-page UI or separate API is actually needed.
+# HF Spaces need a Gradio front-end (ZeroGPU supports only the Gradio SDK).
 stack_scaling: match_tier
-cloud: AWS
-compute: EC2
-training: Kaggle
+shell: auto
+agent_execution: auto
+containerization: only_if_justified   # Docker is required for the EC2 recipe
 model_registry: Hugging Face
+training: Kaggle
 version_control: GitHub
 ci_cd: GitHub Actions
-shell: auto
-llm_host: auto
+
+# --- Credentials -----------------------------------------------------------
+# Shared dotenv file named by this user-level environment variable (value may be quoted;
+# on Windows read it from the registry if the session started before it was set).
+# Fallback: .env in the project root. Never search other folders for secrets.
+credential_file: env:SECRET_PATH_API_KEYS_AGENT
+credential_fallback: project_root_dotenv
+credential_services: [groq, huggingface, kaggle]
+additional_credentials: request_if_required
+github_auth: gh_cli          # verify with `gh auth status`
+aws_auth: aws_cli_login      # verify with `aws sts get-caller-identity`
+
+# --- LLM ---------------------------------------------------------------------
+# Use a provider whose key already exists in the credential file; Groq first.
+# Check the provider's deprecation page before choosing a model ID.
+llm_provider: prefer_existing_keys
+llm_provider_order: [groq]
 model_provider: auto
-agent_execution: auto
-containerization: only_if_justified
-# A .env in the project root, or a path the owner names. Never search other folders for secrets.
-credential_file: project_root_dotenv_or_owner_named_path
-workspace_root: auto_select_authorized_workspace
+
+# --- Deployment ---------------------------------------------------------------
 execution_mode: autonomous
+scope: end_to_end            # build -> local -> deploy -> CI/CD -> live verify; "local only" opts out
 intake: single_upfront_message
-complexity_tier: auto  # S, M or L; override per request
+complexity_tier: auto        # S, M or L; override per request
 routine_setup: execute_within_permissions
 local_startup: automatic_for_app_builds
-remote_deployment: approval_required
-
-credential_services: [huggingface, kaggle]
-github_auth: existing_cli_unverified
-aws_auth: discover
-additional_credentials: request_if_required
+deployment:
+  primary: huggingface_space          # Gradio SDK on ZeroGPU = free path (cpu-basic Docker/Gradio need PRO)
+  hf_hardware: zero-a10g
+  escalate_to: aws_ec2                # when the app needs more RAM/CPU/GPU time, a custom backend, workers, a DB
+  aws_region: ap-southeast-2
+  aws_instance: free_tier_eligible    # larger or GPU types: state cost, get approval
+  https: caddy_sslip_io
+  visibility: public
+  github_repo_visibility: public
+  approval: confirm_once_in_intake    # "go ahead"/"use defaults" approves stated deploy actions; deletions always confirmed
+  teardown_commands: required_in_report
+workspace_root: auto_select_authorized_workspace
 extensions: request_if_required

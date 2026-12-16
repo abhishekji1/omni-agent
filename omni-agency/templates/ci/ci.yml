@@ -1,0 +1,79 @@
+# Copy to <project>/.github/workflows/ci.yml. Before committing, refresh action majors:
+#   gh api repos/actions/checkout/releases/latest -q .tag_name   (same for actions/setup-python,
+#   aws-actions/configure-aws-credentials). Versions below were current in 2026-12.
+# Repo settings this uses:
+#   secret  HF_TOKEN      HF write token from the account that OWNS the Space (deploy-hf skips if unset)
+#   var     HF_SPACE      owner/name of the Space
+#   vars    AWS_ROLE_ARN, AWS_REGION, APP_NAME   set by `scripts/aws_ec2.sh ci-setup` (deploy-ec2 skips if unset)
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements-dev.txt
+      - run: pytest -q
+
+  deploy-hf:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.HF_SPACE != ''
+    runs-on: ubuntu-latest
+    concurrency: deploy-hf
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Deploy to Hugging Face Space
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_SPACE: ${{ vars.HF_SPACE }}
+          DEPLOY_MESSAGE: "Deploy ${{ github.sha }} from GitHub Actions"
+        run: |
+          if [ -z "$HF_TOKEN" ]; then echo "HF_TOKEN secret not set; skipping deploy."; exit 0; fi
+          pip install huggingface_hub python-dotenv
+          python scripts/deploy_space.py --space "$HF_SPACE" --wait
+
+  deploy-ec2:
+    # GitHub OIDC -> IAM role -> SSM send-command on the instance tagged App=$APP_NAME. No AWS keys in GitHub.
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.AWS_ROLE_ARN != ''
+    runs-on: ubuntu-latest
+    concurrency: deploy-ec2
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - name: Redeploy on the running instance
+        env:
+          APP_NAME: ${{ vars.APP_NAME }}
+        run: |
+          ID=$(aws ec2 describe-instances --filters Name=tag:App,Values=$APP_NAME Name=instance-state-name,Values=running \
+               --query 'Reservations[].Instances[].InstanceId' --output text)
+          if [ -z "$ID" ]; then echo "No running $APP_NAME instance (stopped?); skipping."; exit 0; fi
+          CMD=$(aws ssm send-command --instance-ids "$ID" --document-name AWS-RunShellScript \
+                --parameters "commands=[\"bash /opt/$APP_NAME/deploy/ec2/deploy.sh\"]" --query Command.CommandId --output text)
+          for i in $(seq 1 60); do
+            STATUS=$(aws ssm get-command-invocation --command-id "$CMD" --instance-id "$ID" --query Status --output text 2>/dev/null || echo Pending)
+            case "$STATUS" in Success|Failed|Cancelled|TimedOut) break;; esac; sleep 10
+          done
+          aws ssm get-command-invocation --command-id "$CMD" --instance-id "$ID" \
+            --query '[StandardOutputContent,StandardErrorContent]' --output text | tail -20
+          test "$STATUS" = Success

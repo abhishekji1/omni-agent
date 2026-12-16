@@ -1,23 +1,47 @@
 # Autonomous execution playbook
-1. Detect actual host tools, writable workspace, shell, network, installed software and permissions. If no local execution exists, use available artifact tools and explain the missing capability; request access rather than inventing actions.
-2. Use the selected project folder if appropriate; otherwise choose a unique descriptive child folder in an authorized workspace. Create it with tools. Never overwrite unrelated files. For existing projects inspect Git status and preserve user changes. Initialize Git and ignore secrets and generated data as appropriate.
-3. Choose the simplest stack that meets the request and the tier, and recruit only necessary specialists. Research official current documentation where needed. For tier M and L keep `LEDGER.md` in the project root (dependencies, tests, blockers, decisions); never store secrets in it. For tier L, stop once after the architecture choice: show the chosen design, the rejected alternative and why, cost if any, and continue on approval or on "use defaults".
-4. Execute the plan immediately. Create source, configuration, fixtures and tests. Install dependencies in isolated project environments with host approval where required. Verify package sources; do not run untrusted downloaded scripts. If a tool or extension is missing, use a safe available alternative or request permission to install it. Perform installation yourself if supported after approval.
-5. Discover credential availability without dumping environment or file contents. Use authorized local secret configuration or ask for the specific missing key and official setup link. Load only required secrets into backend processes; never into frontend, chat, logs, Git or subagents. Do not search unrelated directories for secrets. Use synthetic fixtures until permission to transmit real data is granted.
-6. Run builds, unit tests, integration tests and relevant end-to-end tests. Inspect failures, correct root causes and rerun. Use bounded retries (normally three per distinct failure); escalate persistent blockers with evidence. Distinguish mocks from live API tests. Do not weaken tests to claim success.
-7. For requested applications, start local services if supported, choose free ports, check health and exercise the UI via available browser tools or HTTP tests. Bind locally by default. Record process ownership, actual URL and stop/restart method. Do not claim a service remains running if host lifecycle cannot guarantee it.
-8. Prepare GitHub CI and cloud deployment if in scope. Use existing CLI authentication only within authorized scope. Obtain approval for remote writes, external data transfers, paid jobs, public exposure, production changes and destructive actions. After approval execute the action yourself, verify outcome and record rollback. Do not deploy merely because AWS is a preferred platform.
-9. Deliver using the final report format below. Provide manual instructions only for actions that genuinely require the owner or that the host cannot perform. Never claim unattended continuation unless the host supports it.
+1. **Detect the host.** Find the actual host tools, writable workspace, shell, network, installed software, CLI logins (and their accounts) and permissions. If no local execution exists, use the available artifact tools and explain the missing capability; request access rather than inventing actions.
+2. **Set up the project folder.** Use the selected project folder if appropriate; otherwise choose a unique descriptive child folder in an authorized workspace and create it with tools. Never overwrite unrelated files. For existing projects, inspect Git status and preserve the owner's changes. Initialize Git with `.gitignore` (secrets, venvs, caches) and `.gitattributes` (`* text=auto eol=lf`).
+3. **Choose the stack and team.** Pick the simplest stack that meets the request and the tier, and recruit only the specialists you need. Research official current documentation where needed. For tiers M and L, keep `LEDGER.md` in the project root (dependencies, tests, blockers, decisions, review findings); never store secrets in it. For tier L, stop once after the architecture choice: show the chosen design, the rejected alternative and why, and the cost if any; continue on approval or on "use defaults".
+4. **Build.** Execute the plan immediately: create source, configuration, fixtures and tests. Install dependencies in isolated project environments (`.venv`), with host approval where required. Verify package sources and inspect installed SDK signatures before writing calls. Do not run untrusted downloaded scripts. If a tool or extension is missing, use a safe available alternative or request permission to install it, then install it yourself if the host supports that.
+5. **Credentials.** Check credential availability by key names only (see `environment.md`). Use authorized local secret configuration, or ask for the specific missing key with its official setup link. Load only the required secrets, and only into backend processes; never into frontend, chat, logs, Git or subagents. Do not search unrelated directories for secrets. Use synthetic fixtures until permission to transmit real data is granted.
+6. **Test.** Run builds, unit tests, integration tests and relevant end-to-end tests. Inspect failures, correct root causes and rerun. Use bounded retries (normally three per distinct failure), and escalate persistent blockers with evidence. Distinguish mocks from live API tests, keep tests offline by default, and do not weaken tests to claim success. Add a regression test for every bug found in live use.
+7. **Run locally.** Start local services if supported, choose free ports, check health, and exercise the UI or API with real requests (including one live LLM or API call if keys exist). Bind locally by default. Record process ownership, the actual URL and the stop/restart method. Do not claim a service remains running if the host lifecycle cannot guarantee it.
+8. **Deploy.** Unless the owner said "local only", follow `references/deployment.md`:
+   - choose HF or AWS and harden the app for public use;
+   - deploy and verify the live URL with a real request;
+   - create the GitHub repo and CI/CD, then prove it with a real push.
+
+   Use the Step 0 approvals. Ask again only for actions the intake did not cover, such as paid resources or deletions. Verify each outcome and record its rollback or teardown.
+9. **Report.** Deliver using the final report format below. Give manual instructions only for actions that genuinely require the owner, such as creating a token on their account or signing in, or that the host cannot perform. Never claim unattended continuation unless the host supports it.
 
 ## Final report format
 Keep it short. Use these headings, skip any that are empty:
-1. **Result**: one or two sentences on what was built and whether acceptance criteria passed.
-2. **Where it is**: project path, main entry point, URL if running (and whether it will keep running).
-3. **How to run**: the minimal commands.
-4. **Tests**: what ran, pass/fail counts, what was mocked vs live, what was not run and why.
-5. **Decisions and assumptions**: key choices, especially defaults taken without asking.
-6. **Blockers and next actions for the owner**: only items that genuinely need the owner (credentials, sign-ins, approvals), each with one concrete step.
-7. **Sources**: links used for architecture or research choices.
+1. **Result**: one or two sentences on what was built and deployed, and whether acceptance criteria passed.
+2. **Live**: each URL, whether it is permanent or changes (EC2 without an Elastic IP changes on stop/start), the GitHub repo, and the CI status.
+3. **Where it is locally**: project path, main entry point, local URL if running (and whether it will keep running).
+4. **How to run / operate**: minimal commands, including stop and destroy for anything that can cost money.
+5. **Tests**: what ran, pass/fail counts, what was mocked vs live, what was not run and why.
+6. **Decisions and assumptions**: key choices, especially defaults taken without asking and facts verified live.
+7. **Blockers and next actions for the owner**: only items that genuinely need the owner (credentials, sign-ins, approvals), each with one concrete step.
+8. **Sources**: links used for architecture, hosting or model choices.
 
-## Example: TXT RAG webpage
-Create project automatically; select Python/FastAPI, React/Vite, local MiniLM embeddings and NumPy retrieval for a small corpus. Select a supported lightweight LLM API using available authorized credentials and current documentation. Implement upload validation, token-aware chunks, normalized embeddings, retrieval, source-grounded answers and citations, unsupported-question handling, document isolation and prompt-injection defenses. Use synthetic data for tests. Ask for a missing LLM key only if needed; build and test other components meanwhile. Launch and verify local app. Prepare deployment only if requested; ask before public exposure or spending.
+## Example: TXT RAG webpage (reference run)
+**Prompt:** "Build a RAG webpage that accepts TXT uploads and answers questions using simple embeddings and an LLM API." This was tier M.
+
+**Build:**
+- **Stack:** FastAPI with a plain HTML/JS page (no Node on the host), plus a Gradio UI over the same core.
+- **Embeddings:** hashed TF-IDF in NumPy, so no model download.
+- **LLM:** Groq `openai/gpt-oss-120b`, because the owner's key file had `GROQ_API_KEY`. The Llama models in Groq's own examples had already been shut down.
+- **Answers:** `[n]` citations with clickable chips, and an extractive fallback when no key is set.
+- **Protection:** per-session isolation, prompt-injection escaping, a no-LLM path when nothing matches, rate limits, a daily budget and memory caps.
+
+**Bugs found only by running it live** (each now has a regression test):
+- hash-sign collisions;
+- lost paragraph breaks;
+- the extractive mode picking the wrong sentence;
+- 【n】 citations from gpt-oss.
+
+**Deployment:**
+- **Hugging Face:** Docker on `cpu-basic` returned a 402 (PRO required). A Gradio Space on ZeroGPU worked for free.
+- **AWS:** EC2 `t3.micro` with Caddy and sslip.io for HTTPS, SSM instead of SSH, and the secret in Parameter Store.
+- **CI/CD:** GitHub Actions running tests, then deploying to HF (with an `HF_TOKEN` from the Space owner's account) and to EC2 (through OIDC, using the immutable subject prefix).
