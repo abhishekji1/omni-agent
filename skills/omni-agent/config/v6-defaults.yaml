@@ -1,0 +1,13 @@
+difficulty: auto
+allowed_tiers: [S, M, L, XL]
+training_provider: kaggle
+parallel_slots_default: 1
+parallel_slots_max_requested: 2
+quota_policy: provider_compliant
+checkpoint: durable_verified
+scheduler: opt_in_external
+registry: private_s3_if_approved
+repo_visibility: private
+storage_visibility: private
+cost_approval: required
+selection: validation_only
