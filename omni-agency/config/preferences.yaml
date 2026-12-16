@@ -1,0 +1,27 @@
+# Local configuration; do not commit if it contains private paths.
+languages: [Python, JavaScript]
+frontend: ReactJS
+backend_preference: FastAPI
+cloud: AWS
+compute: EC2
+training: Kaggle
+model_registry: Hugging Face
+version_control: GitHub
+ci_cd: GitHub Actions
+shell: auto
+llm_host: auto
+model_provider: auto
+agent_execution: auto
+containerization: only_if_justified
+credential_file: auto_discover_authorized_local_config
+workspace_root: auto_select_authorized_workspace
+execution_mode: autonomous
+routine_setup: execute_within_permissions
+local_startup: automatic_for_app_builds
+remote_deployment: approval_required
+
+credential_services: [huggingface, kaggle]
+github_auth: existing_cli_unverified
+aws_auth: discover
+additional_credentials: request_if_required
+extensions: request_if_required
