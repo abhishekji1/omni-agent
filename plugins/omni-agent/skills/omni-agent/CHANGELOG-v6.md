@@ -1,3 +1,7 @@
+# v6.1.1 (2026-12-17)
+- Plugin-only zip for the Claude app's plugin upload (manifest at the zip root folder).
+- SKILL.md falls back to its own folder when `${CLAUDE_PLUGIN_ROOT}` is not substituted.
+
 # v6.1.0 (2026-12-17): Claude Code plugin
 - Repackaged from the Codex layout (`.codex-plugin/`) to Claude Code: `.claude-plugin/plugin.json`, inside a local marketplace (`abhi-omni`) for one-command install.
 - Replaced the ChatGPT/Codex runtime adapter with a Claude Code adapter: paths from `${CLAUDE_PLUGIN_ROOT}`, roles as real Agent-tool subagents for tier M and above, a separate reviewer subagent, task-list progress, background Bash for long processes.
