@@ -1,0 +1,12 @@
+{
+  "name": "abhi-omni",
+  "description": "Abhi's local plugins",
+  "owner": { "name": "K. Abhishek" },
+  "plugins": [
+    {
+      "name": "omni-agent",
+      "source": "./plugins/omni-agent",
+      "description": "End-to-end build, ML experiment and deployment orchestration"
+    }
+  ]
+}

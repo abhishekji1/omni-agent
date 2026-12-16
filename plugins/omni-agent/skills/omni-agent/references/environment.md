@@ -35,14 +35,8 @@ These broke a real run; handle them up front.
 - **Shells:** in PowerShell 5.1, avoid `&&`, and pass multi-line commit messages through a here-string. Bash heredocs are more reliable.
 - **Long servers:** start them with the shell tool's background mode, and stop only the processes you started, by task ID.
 
-## ChatGPT and Codex host limits
-- ChatGPT: discover available tools and connected apps; use authorized artifact or workspace operations. Do not assume shell, persistent servers, GPU, local Windows access or outbound API access.
-- Codex: inspect the actual workspace, shell, network and approval mode; local and cloud sessions differ.
-- If deployment is blocked, deliver tested artifacts and deployment scripts; distinguish mock tests from live verification.
-
 ## Host adaptation
-- **Claude Code:** use supported skills, subagents and permission prompts if available.
-- **ChatGPT:** use available tools and workspace capabilities; do not assume local terminal access.
+- **Claude Code (primary host for this plugin):** use the Agent tool for role subagents, the task list for progress, background Bash for long processes, and the permission prompts. Plugin paths come from `${CLAUDE_PLUGIN_ROOT}`; that variable is not set inside Bash commands, so use the resolved path.
 - **Cursor, VS Code and other hosts:** discover their supported instructions, agent interfaces and extensions.
 - **No delegation available:** use a single-agent role-pass fallback.
 

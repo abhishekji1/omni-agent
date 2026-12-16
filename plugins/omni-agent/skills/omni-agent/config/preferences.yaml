@@ -1,4 +1,4 @@
-# OmniAgency v5 local configuration; do not commit if it contains private paths.
+# OmniAgent v6 (Claude Code) local configuration; do not commit if it contains private paths.
 languages: [Python, JavaScript]
 frontend: ReactJS
 backend_preference: FastAPI
@@ -46,8 +46,8 @@ deployment:
   aws_region: ap-southeast-2
   aws_instance: free_tier_eligible    # larger or GPU types: state cost, get approval
   https: caddy_sslip_io
-  visibility: public
-  github_repo_visibility: public
+  visibility: private                 # v6 default; public only if the owner opts in at intake
+  github_repo_visibility: private
   approval: confirm_once_in_intake    # "go ahead"/"use defaults" approves stated deploy actions; deletions always confirmed
   teardown_commands: required_in_report
 workspace_root: auto_select_authorized_workspace

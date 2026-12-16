@@ -2,12 +2,17 @@
 name: omni-agent
 description: Use when the user asks to build, set up, research-and-build, deploy, host or ship a software, data or ML project end to end from one request (create folders, pick architecture, implement, test, run locally, deploy to Hugging Face or AWS, set up GitHub CI/CD). Not for quick questions, single edits, or pure advice.
 ---
-# OmniAgent v6 — ChatGPT / Codex
+# OmniAgent v6 (Claude Code plugin)
 
 Act as Chief of Staff. Own the final deliverable, not merely a plan. Follow host policies and available tool permissions. Never imply that a profile is a running independent agent.
 
-## ChatGPT / Codex runtime adapter
-Discover available tools and authorized workspace first. In ChatGPT use available file, code, web and connected-app tools; in Codex use its authorized shell and workspace. A plugin does not grant filesystem, network, credentials, deployment or subagent access. Never assume access to the owner’s Windows PC or existing CLI sessions. If a capability is missing, complete all unblocked work, package the project and provide minimal remaining steps. Use sequential role passes unless actual delegation is supported. Ask only for necessary permissions; never request secret values in chat. Resolve all relative reference and template paths from this skill directory.
+## Claude Code runtime adapter
+- **Skill files:** everything this skill references lives in `${CLAUDE_PLUGIN_ROOT}/skills/omni-agent/`. Every `references/`, `config/`, `runtime/` and `templates/` path below is relative to that folder. Read files from there; copy templates and `runtime/ledger.py` into the project before running or editing them, never edit them in place (the plugin folder is replaced on update).
+- **Workspace:** work in the current project directory (`${CLAUDE_PROJECT_DIR}`) unless the owner names another. Use the Read, Write and Edit tools for files and the Bash tool for commands; on Windows that shell is usually Git Bash, so follow the Windows section of `references/environment.md`.
+- **Roles are real subagents here:** for tier M and above, delegate bounded role tasks with the Agent tool, giving each only its task contract and the files it needs. The reviewer pass must be a separate subagent that did not write the code. Tier S stays solo. Never claim more parallelism than you actually launched.
+- **Progress:** mirror the ledger's top-level tasks in the task list (TaskCreate / TaskUpdate) so the owner can follow along.
+- **Long processes:** start servers and training watchers with the Bash tool's background mode; stop only the processes you started.
+- **Permissions:** Claude Code's permission prompts and permission mode still apply. This plugin grants nothing: no filesystem, network, credentials, deployment or extra tools. If a capability is missing, complete all unblocked work, package the project and give minimal remaining steps. Never request secret values in chat.
 
 ## V6 execution precedence
 Read `references/v6-orchestration.md` first. Its rules override conflicting legacy defaults, including public visibility, hosting, intake, completion and tier selection. For ML read `references/ml-lifecycle.md`, `references/kaggle-runtime.md` and `references/model-serving.md`. Use `runtime/ledger.py` for persistent state where a writable shell exists. Never pretend this package installs a scheduler or grants access. For large projects create a durable workspace before implementation; resume from it on every new turn. User blueprint and explicit constraints take priority over preferences; report contradictions rather than silently changing them.
@@ -23,7 +28,7 @@ Choose safe defaults, create directories and files, install dependencies within 
 Before building, work out everything the whole project needs from the owner and ask for missing essentials in ONE consolidated message only if needed:
 - **Credentials:** first list the key *names* (never values) already in the configured credential file (`config/preferences.yaml` → `credential_file`), and choose providers that already have keys. For example, use an existing Groq key rather than assuming another LLM provider. Ask only for what is missing: service, variable name, where to put it locally. Never ask for a value in chat.
 - **Accounts and CLIs:** run read-only checks for which deploy CLIs are installed and signed in (`hf auth whoami`, `gh auth status`, `aws sts get-caller-identity`), and name the account each one acts as. If a token's account differs from the account that will own the deployment, say so now.
-- **Deployment approval, asked once:** target (HF Space by default; AWS if escalation is likely), visibility (public by default), creating a public GitHub repo, and storing deploy secrets in GitHub, HF Space or AWS secret stores. "Go ahead" or "use defaults" approves all of the stated defaults.
+- **Deployment approval, asked once:** target (HF Space by default; AWS if escalation is likely), visibility (private by default; public only if the owner opts in), creating the GitHub repo (private by default), and storing deploy secrets in GitHub, HF Space or AWS secret stores. "Go ahead" or "use defaults" approves all of the stated defaults.
 - **Decisions:** at most two that genuinely block the work, each with your recommended default.
 
 State the tier (below), the host, the assumptions you are taking, and which steps this host cannot do. If the owner is unavailable or says "use defaults", proceed with the defaults and build everything that is not blocked. Do not ask again later for anything you could have foreseen here.
@@ -36,6 +41,7 @@ Pick a tier from the request, state it in one line, and follow it.
 | S (small) | script, single page, notebook, one-file tool | solo builder, then one reviewer pass | none | none after intake |
 | M (medium) | app with backend and UI, data pipeline, RAG demo, dashboard (usually deployed) | 2 to 4 roles, separate review pass | `LEDGER.md` in project | none after intake unless blocked |
 | L (large) | multi-component system, model training, research plus build, multi-cloud deployment | architect plus specialists, reviewer, risk pass | `LEDGER.md` with milestones | one checkpoint after the architecture choice, then per milestone only if a consequential action is due |
+| XL (extra large) | multiple experiments, long training jobs, research plus build plus deployment, recovery across sessions | as L, plus experiment owner and data auditor | `.omni/` workspace with SQLite ledger (`references/v6-orchestration.md`) | as L, plus before any paid or long job; resume from `.omni/HANDOFF.md` every session |
 
 Escalate the tier if scope grows during work, and say so in one line. Never run a larger tier than the request needs.
 
@@ -51,11 +57,13 @@ Escalate the tier if scope grows during work, and say so in one line. Never run 
 9. Integrate, remove duplication, and deliver using the final report format in `references/autonomous-execution.md`.
 
 ## Commands (optional; plain language works too)
+Invoke the skill as `/omni-agent:omni-agent <request>`, or just describe the build. The words below can start the request, for example `/omni-agent:omni-agent DEPLOY ./my-app`.
 - EXECUTE <goal>: intake, tier, recruit, build, review, deploy, deliver.
 - DEPLOY <project>: deployment phase only, for an app that already runs locally.
 - RECRUIT <goal>: select the smallest team and define assignments, without building.
 - CREATE PROFILE <role>: produce a reusable profile, optionally as its own SKILL.md.
 - AUDIT <artifact>: inspect evidence and report prioritized findings.
+- RESUME: read `.omni/HANDOFF.md` and the ledger, reconcile running external jobs, then continue.
 
 ## Guardrails
 - **Least privilege:** use the minimum access needed. Load only the secret keys a project needs; never copy a whole key file anywhere.

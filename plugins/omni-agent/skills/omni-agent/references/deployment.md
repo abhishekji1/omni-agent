@@ -85,7 +85,8 @@ Larger instances, GPU instances (g4dn and similar) or an Elastic IP need the cos
 S3 and databases: add them only when the app needs persistent data. Do not create storage just because it's available.
 
 ## 7. GitHub repo and CI/CD
-- Create the repo with `gh repo create <name> --public --source . --remote origin --push`, and set its homepage to the live URL.
+- Create the repo with `gh repo create <name> --private --source . --remote origin --push` (use `--public` only if the owner opted in at intake), and set its homepage to the live URL.
+- A private repo means the EC2 `user-data` clone must authenticate. Either the owner opts into a public repo, or you store a read-only deploy key or fine-grained token in SSM and adapt `user-data.sh` to use it. The shipped template assumes a public repo.
 - Add a `.gitattributes` with `* text=auto eol=lf` *before* the first commit. Shell scripts with CRLF line endings break on Linux.
 - Mark scripts executable with `git update-index --chmod=+x`.
 - Copy `templates/ci/ci.yml`. It has three jobs:
