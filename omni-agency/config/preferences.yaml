@@ -1,7 +1,10 @@
-# Local configuration; do not commit if it contains private paths.
+# OmniAgency v4 local configuration; do not commit if it contains private paths.
 languages: [Python, JavaScript]
 frontend: ReactJS
 backend_preference: FastAPI
+# Match stack to scale: tier S demos use plain Python, Streamlit or a single HTML page;
+# React + FastAPI only when a multi-page UI or separate API is actually needed.
+stack_scaling: match_tier
 cloud: AWS
 compute: EC2
 training: Kaggle
@@ -13,9 +16,12 @@ llm_host: auto
 model_provider: auto
 agent_execution: auto
 containerization: only_if_justified
-credential_file: auto_discover_authorized_local_config
+# A .env in the project root, or a path the owner names. Never search other folders for secrets.
+credential_file: project_root_dotenv_or_owner_named_path
 workspace_root: auto_select_authorized_workspace
 execution_mode: autonomous
+intake: single_upfront_message
+complexity_tier: auto  # S, M or L; override per request
 routine_setup: execute_within_permissions
 local_startup: automatic_for_app_builds
 remote_deployment: approval_required
