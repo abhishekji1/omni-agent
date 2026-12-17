@@ -1,3 +1,10 @@
+# v6.2.0 (2026-12-17)
+- Final report gains a mandatory **Access** table: local, live, admin, API docs, GitHub, CI and model links with status, plus app logins.
+- New gitignored `ACCESS.md` in every project holding links, app logins and where provider secrets are stored.
+- Split secret handling: provider keys and tokens are never shown; credentials for accounts the project creates are deliverables, shown in the report when the owner asks or when the account is local-only.
+- Intake asks whether the app needs logins and whether passwords should be printed in the report. Random passwords only; no `admin123`-style samples.
+- Completion gate and live checklist require every link and login to be opened once.
+
 # v6.1.1 (2026-12-17)
 - Plugin-only zip for the Claude app's plugin upload (manifest at the zip root folder).
 - SKILL.md falls back to its own folder when `${CLAUDE_PLUGIN_ROOT}` is not substituted.

@@ -1,7 +1,7 @@
 {
   "name": "omni-agent",
   "displayName": "OmniAgent v6",
-  "version": "6.1.1",
+  "version": "6.2.0",
   "description": "End-to-end build, ML experiment and deployment orchestration: one-shot intake, S/M/L/XL tiers, specialist subagents, durable project ledger, Hugging Face / AWS / GitHub Actions templates.",
   "author": { "name": "K. Abhishek" },
   "license": "MIT",

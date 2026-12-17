@@ -104,7 +104,8 @@ S3 and databases: add them only when the app needs persistent data. Do not creat
 - [ ] Port 22 is closed on EC2.
 - [ ] Secrets are not in the repo (scan the staged diff), not in logs, and the secret file on the server is root-only.
 - [ ] CI is green on a real push, and each target runs that commit.
+- [ ] Every URL and app login in `ACCESS.md` was opened or signed into once on the live deployment.
 - [ ] Teardown commands are given (`aws_ec2.sh stop|destroy`, or deleting the Space).
 
 ## 9. Report additions
-Live URLs (marking which are permanent), GitHub URL, the CI status, what was created in each cloud (names, region, instance type), what each costs or that it is free, how to stop/destroy, and anything left for the owner (tokens to create, sign-ins).
+Update `ACCESS.md` and the report's Access table (`references/autonomous-execution.md`). Include live URLs (marking which are permanent), GitHub URL, the CI status, what was created in each cloud (names, region, instance type), what each costs or that it is free, how to stop/destroy, and anything left for the owner (tokens to create, sign-ins).

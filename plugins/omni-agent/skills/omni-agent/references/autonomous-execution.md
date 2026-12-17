@@ -5,7 +5,7 @@
 4. **Build.** Execute the plan immediately: create source, configuration, fixtures and tests. Install dependencies in isolated project environments (`.venv`), with host approval where required. Verify package sources and inspect installed SDK signatures before writing calls. Do not run untrusted downloaded scripts. If a tool or extension is missing, use a safe available alternative or request permission to install it, then install it yourself if the host supports that.
 5. **Credentials.** Check credential availability by key names only (see `environment.md`). Use authorized local secret configuration, or ask for the specific missing key with its official setup link. Load only the required secrets, and only into backend processes; never into frontend, chat, logs, Git or subagents. Do not search unrelated directories for secrets. Use synthetic fixtures until permission to transmit real data is granted.
 6. **Test.** Run builds, unit tests, integration tests and relevant end-to-end tests. Inspect failures, correct root causes and rerun. Use bounded retries (normally three per distinct failure), and escalate persistent blockers with evidence. Distinguish mocks from live API tests, keep tests offline by default, and do not weaken tests to claim success. Add a regression test for every bug found in live use.
-7. **Run locally.** Start local services if supported, choose free ports, check health, and exercise the UI or API with real requests (including one live LLM or API call if keys exist). Bind locally by default. Record process ownership, the actual URL and the stop/restart method. Do not claim a service remains running if the host lifecycle cannot guarantee it.
+7. **Run locally.** Start local services if supported, choose free ports, check health, and exercise the UI or API with real requests (including one live LLM or API call if keys exist). Bind locally by default. Record process ownership, the actual URL and the stop/restart method in `ACCESS.md` (see below). Do not claim a service remains running if the host lifecycle cannot guarantee it.
 8. **Deploy.** Unless the owner said "local only", follow `references/deployment.md`:
    - choose HF or AWS and harden the app for public use;
    - deploy and verify the live URL with a real request;
@@ -14,11 +14,20 @@
    Use the Step 0 approvals. Ask again only for actions the intake did not cover, such as paid resources or deletions. Verify each outcome and record its rollback or teardown.
 9. **Report.** Deliver using the final report format below. Give manual instructions only for actions that genuinely require the owner, such as creating a token on their account or signing in, or that the host cannot perform. Never claim unattended continuation unless the host supports it.
 
+## Access details (ACCESS.md)
+Every project that produces something the owner opens (a site, app, API, dashboard, notebook, model repo) gets an `ACCESS.md` in the project root, listed in `.gitignore` before the first commit. Update it whenever a URL, account or credential changes. It holds:
+- **Links:** local URL(s) with the start command, live URL(s) with permanence, admin or dashboard URL, API docs URL (for example `/docs`), GitHub repo, CI runs page, HF Space or model repo, cloud console pages for created resources.
+- **App logins:** every account the app needs to be used (admin, demo user, test user): role, username or email, and password.
+  - Generate passwords randomly (at least 16 characters). Never use guessable samples such as `admin123`, even locally.
+  - Public deployments get their own password, set through the host's secret store, never the local one.
+  - Seed accounts through config or a one-time setup command, never hard-coded in Git.
+- **Where secrets live:** the names (not values) of provider keys the app uses and which store holds them (local key file, HF Space secrets, SSM, GitHub secrets).
+
 ## Final report format
-Keep it short. Use these headings, skip any that are empty:
+Keep it short. Use these headings; skip a heading only if it is truly empty, except **Access**, which is always present:
 1. **Result**: one or two sentences on what was built and deployed, and whether acceptance criteria passed.
-2. **Live**: each URL, whether it is permanent or changes (EC2 without an Elastic IP changes on stop/start), the GitHub repo, and the CI status.
-3. **Where it is locally**: project path, main entry point, local URL if running (and whether it will keep running).
+2. **Access** (mandatory, as a table): every link from `ACCESS.md` with its status (live and verified, local and running, local and stopped with its start command, not deployed and why), then each app login with role and username. Show login passwords in the report when the owner asked for them at intake or later, or when the account exists only on the owner's machine; otherwise give the path to `ACCESS.md`. Never show provider API keys or tokens; name them and where they are stored.
+3. **Where it is locally**: project path and main entry point.
 4. **How to run / operate**: minimal commands, including stop and destroy for anything that can cost money.
 5. **Tests**: what ran, pass/fail counts, what was mocked vs live, what was not run and why.
 6. **Decisions and assumptions**: key choices, especially defaults taken without asking and facts verified live.

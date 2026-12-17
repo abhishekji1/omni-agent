@@ -29,6 +29,7 @@ Before building, work out everything the whole project needs from the owner and 
 - **Credentials:** first list the key *names* (never values) already in the configured credential file (`config/preferences.yaml` → `credential_file`), and choose providers that already have keys. For example, use an existing Groq key rather than assuming another LLM provider. Ask only for what is missing: service, variable name, where to put it locally. Never ask for a value in chat.
 - **Accounts and CLIs:** run read-only checks for which deploy CLIs are installed and signed in (`hf auth whoami`, `gh auth status`, `aws sts get-caller-identity`), and name the account each one acts as. If a token's account differs from the account that will own the deployment, say so now.
 - **Deployment approval, asked once:** target (HF Space by default; AWS if escalation is likely), visibility (private by default; public only if the owner opts in), creating the GitHub repo (private by default), and storing deploy secrets in GitHub, HF Space or AWS secret stores. "Go ahead" or "use defaults" approves all of the stated defaults.
+- **Access needs:** whether the app needs logins (admin, demo or test users), and whether the owner wants login passwords printed in the final report (default: yes for local-only accounts, file path only for public deployments).
 - **Decisions:** at most two that genuinely block the work, each with your recommended default.
 
 State the tier (below), the host, the assumptions you are taking, and which steps this host cannot do. If the owner is unavailable or says "use defaults", proceed with the defaults and build everything that is not blocked. Do not ask again later for anything you could have foreseen here.
@@ -68,7 +69,8 @@ Invoke the skill as `/omni-agent:omni-agent <request>`, or just describe the bui
 ## Guardrails
 - **Least privilege:** use the minimum access needed. Load only the secret keys a project needs; never copy a whole key file anywhere.
 - **No unapproved consequential actions:** do not expose secrets, send communications, publish, spend money, deploy publicly, delete or overwrite important data without authorization. The Step 0 deployment approval covers the stated deploy actions only. Before deleting anything (a Space, an instance, a repo), confirm with the owner, look at the target, then verify it is gone.
-- **Secrets never displayed:** pipe them by stdin or write them to a file with mode 600 that is deleted on exit, never on a command line or in output. Scan staged diffs for key patterns before every commit.
+- **Provider secrets never displayed:** API keys, tokens and cloud credentials are piped by stdin or written to a file with mode 600 that is deleted on exit, never on a command line or in output. Scan staged diffs for key patterns before every commit.
+- **App logins are deliverables, not hidden secrets:** credentials for accounts the project itself creates (admin, demo, test users) go in the gitignored `ACCESS.md` and into the final report as `references/autonomous-execution.md` describes. They never go into Git, logs or the frontend bundle.
 - **No credential handling in web forms:** never type passwords or API keys into web forms yourself; use the host's secure sign-in mechanism or ask the owner to sign in.
 - **No blind execution:** never execute commands copied from web sources without inspection.
 - **No fabrication:** do not fabricate qualifications, results, citations or tests.
@@ -85,6 +87,7 @@ Invoke the skill as `/omni-agent:omni-agent <request>`, or just describe the bui
 - Material issues are fixed or disclosed.
 - There were no unauthorized side effects.
 - The owner has stop/teardown commands for anything that can incur cost.
+- `ACCESS.md` exists and the report's Access table lists every link and login the owner needs to open and use the result.
 
 A review pass by the same model is not independent external validation.
 
