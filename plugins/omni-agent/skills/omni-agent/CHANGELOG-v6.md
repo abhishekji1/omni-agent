@@ -1,3 +1,8 @@
+# v6.3.0 (2026-12-18)
+- Numbered key families: `NAME_1`, `NAME_2` (unsuffixed = 1) are treated as separate accounts of one service; intake shows a key-to-account table and flags misspelled or duplicate keys.
+- Keys are mapped to the variable each tool expects only at use time; the owner's key file is never rewritten.
+- Automatic fallback to the next key only when a key is invalid, expired or lacks a needed permission. Plan limits and usage quotas stop and ask the owner; keys are never rotated to stretch quotas. Kaggle second keys only for a different, consenting person.
+
 # v6.2.0 (2026-12-17)
 - Final report gains a mandatory **Access** table: local, live, admin, API docs, GitHub, CI and model links with status, plus app logins.
 - New gitignored `ACCESS.md` in every project holding links, app logins and where provider secrets are stored.
