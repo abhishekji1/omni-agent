@@ -1,0 +1,199 @@
+---
+title: OmniAgent
+subtitle: Claude Code plugin for end-to-end build, ML and deployment work from one request
+version: 6.5.0
+date: 2026-12-18
+author: K. Abhishek
+---
+
+# 1. Overview
+OmniAgent is a Claude Code plugin. You describe a software, data or ML project in one message, and it plans, builds, tests, runs, deploys and documents it. It asks for everything it needs in one intake message, picks a size tier, runs specialist roles as Claude Code subagents with a separate reviewer, and deploys to Hugging Face Spaces or AWS EC2 with GitHub Actions CI/CD.
+
+Version 6.5.0 adds three things to the 6.4 line: an LLM priority list with automatic fallback that returns to your first choice after its limit resets, a Word documentation file for every project that is rebuilt after every change, and the patterns that carry all LLM keys to a deployment.
+
+**Status:** the plugin's scripts are tested offline in a cloud workspace (section 15). The LLM router and the Word generator have not yet run against live provider accounts or on the owner's Windows PC.
+
+# 2. Version history
+| Version | Date | Change | Sections updated |
+|---|---|---|---|
+| 6.1.0 | 2026-12-17 | Repackaged for Claude Code: subagent roles, task list, RESUME command | All |
+| 6.1.1 | 2026-12-17 | Plugin-only zip for the Claude app upload | 5 |
+| 6.2.0 | 2026-12-17 | ACCESS.md and a mandatory Access table in every report | 11, 14 |
+| 6.3.0 | 2026-12-18 | Numbered key families and the key-to-account table | 6 |
+| 6.4.0 | 2026-12-18 | Automatic blueprint and key-file preflight | 4, 7 |
+| 6.4.1 | 2026-12-18 | Key 2 recorded as a teammate's account | 8 |
+| 6.4.2 | 2026-12-18 | Any number of accounts, next account with room on any limit | 8 |
+| 6.5.0 | 2026-12-18 | LLM priority list and router, Word documentation for every project, LLM_* secret patterns | 1, 6, 9, 10, 11, 12, 13, 15, 16 |
+
+# 3. What OmniAgent does
+A build request is carried out end to end unless you say otherwise: build, test, run locally, deploy, wire CI/CD, check the live deployment, write the Word documentation, report. Saying "local only" stops after the local run.
+
+## 3.1 Size tiers
+| Tier | Typical request | Roles | State kept | Check-ins with you |
+|---|---|---|---|---|
+| S | Script, single page, notebook | One builder, one reviewer | None | None after intake |
+| M | App with backend and UI, pipeline, RAG demo, dashboard | 2 to 4 roles, separate reviewer | LEDGER.md | None unless blocked |
+| L | Multi-component system, model training, research plus build | Architect, specialists, reviewer, risk pass | LEDGER.md with milestones | Once after the architecture choice |
+| XL | Several experiments, long training, recovery across sessions | As L plus experiment owner and data auditor | .omni/ folder with a SQLite ledger | As L, plus before paid or long jobs |
+
+# 4. How a build runs
+1. **Preflight (automatic).** `runtime/preflight.py` finds the blueprint folder and the key file, and lists key names only. It decides the mode: blueprint plus request, or request only.
+2. **One intake message.** Key-to-account table, LLM priority list, capacity per account, blueprint conflicts and gaps, deployment approval, and at most two blocking decisions with defaults. "Use defaults" approves the stated defaults.
+3. **Tier and team.** It states the tier and launches only the roles the tier needs.
+4. **Build and test.** Code, tests and fixtures, then unit, integration and real-input tests against the running app.
+5. **Review.** A separate reviewer subagent checks against the acceptance criteria.
+6. **Deploy.** Private Hugging Face Space first, AWS EC2 when the app needs more, GitHub repo and CI proven with one real push.
+7. **Document.** `docs/DOCUMENTATION.md` is written and the Word file is built.
+8. **Report.** Result, Access table, location, run and teardown commands, tests, decisions, blockers, sources.
+
+## 4.1 Package layout
+```
+omni-agent/
+  .claude-plugin/plugin.json      plugin manifest (6.5.0)
+  docs/                           this documentation
+  skills/omni-agent/
+    SKILL.md                      what Claude follows
+    references/                   detailed rules by topic
+    config/preferences.yaml       defaults
+    runtime/preflight.py          blueprint and key discovery
+    runtime/ledger.py             experiment ledger (L, XL)
+    templates/app/                guard, LLM router, tests, JS
+    templates/docs/               doc template, Word builder
+    templates/hf, aws, ci/        deploy scripts, CI workflow
+```
+
+# 5. Installation and setup
+1. Install the plugin from the zip in the Claude app, or from the local marketplace: `claude plugin marketplace add ./omni-agent-marketplace` then `claude plugin install omni-agent@abhi-omni`.
+2. Keep the user environment variable `SECRET_PATH_API_KEYS_AGENT` pointing at the key file (currently `D:\Skills_Agents\.env`). OmniAgent reads it from the process or, if the terminal predates it, from the Windows registry.
+3. Sign in once to the CLIs you deploy with: `hf auth login`, `gh auth login`, `aws configure sso` or `aws configure`.
+4. For a spec-driven build, put the spec files in a `blueprint` folder inside the project. Keep any `.env` out of that folder.
+
+# 6. The key file
+Values are never shown, logged, sent to subagents or committed. OmniAgent reads names only, and loads values only inside the step that needs them.
+
+## 6.1 Numbered accounts of one service
+Names that differ only by a trailing number are accounts of one service, tried in number order: `HUGGINGFACE_FULL_ACCESS_API_KEY_1`, `HUGGINGFACE_FULL_ACCESS_API_KEY_2`, `KAGGLE_API_KEY_1`. Key 2 and higher belong to team members who agreed to their use.
+
+## 6.2 LLM priority list
+LLM keys use their own pattern, where the number is the priority across providers:
+
+| Variable | Meaning |
+|---|---|
+| `LLM_1_Groq_API_KEY` | First choice: Groq |
+| `LLM_2_OpenAI_API_KEY` | Second choice: OpenAI |
+| `LLM_3_Cloudflare_API_KEY` | Third choice: Cloudflare Workers AI |
+| `LLM_3_Cloudflare_ACCOUNT_ID` | Required companion for Cloudflare (the account ID is part of its URL) |
+| `LLM_<n>_<Name>_MODELS` | Optional: preferred models in order, comma separated |
+| `LLM_<n>_<Name>_BASE_URL` | Required for providers the router does not know (any OpenAI-compatible service) |
+
+Known providers: Groq, OpenAI, Cloudflare, Gemini, OpenRouter, Mistral, Together, Cerebras, DeepSeek.
+
+## 6.3 What the preflight reports for the current file
+| Item | Result |
+|---|---|
+| Hugging Face | Two accounts: `_1`, `_2` |
+| Kaggle | `KAGGLE_API_KEY_1` and `KAGGEL_API_KEY_2`; the second name looks misspelled and is confirmed before use |
+| LLM priority list | Groq, then OpenAI, then Cloudflare |
+| Missing | `LLM_3_Cloudflare_ACCOUNT_ID`; until it is added, Cloudflare is skipped |
+
+# 7. Blueprint builds
+The preflight looks for a blueprint in this order: a path named in the request, the `OMNI_BLUEPRINT_DIR` variable, then `blueprint`, `blueprints`, `docs/blueprint` or `.omni/blueprint` inside the project. With a blueprint, OmniAgent reads every file (Markdown, PDF, Word, PowerPoint, spreadsheets, images, notebooks), writes `REQUIREMENTS.md` with the source of every requirement and an acceptance test, and reports coverage of the MUST items at the end. Without one, it works from the request and does not ask for one.
+
+Precedence when sources disagree: your current request, then the blueprint, then `preferences.yaml`, then plugin defaults. Every disagreement is listed in the intake with the recommended resolution.
+
+# 8. Account fallback for resources
+For anything created under an account with a per-account limit (Spaces and ZeroGPU slots, model repos, Kaggle sessions, cloud instances), OmniAgent checks each account in number order at intake and places the resource on the first one with room. If a create or start step later fails because the account is full, quota is used up, the key is rejected or the account is suspended, it moves to the next account and logs why. One account owns each whole resource, including its secrets and CI token. Training moves only at a checkpoint. If every account is full, only that step stops.
+
+# 9. LLM priority list and fallback in the apps it builds
+Every app that calls an LLM uses `llm_router.py`.
+
+## 9.1 Behaviour
+- Every request starts at priority 1, tries that provider's models in order, then moves to the next provider.
+- A limit is remembered with its reset time, taken from `retry-after`, `x-ratelimit-reset-requests` or `x-ratelimit-reset-tokens`, from "try again in" in the error text, or 00:00 UTC for daily quotas such as Cloudflare's daily allowance.
+- The limited provider or model is skipped only until that time. After it, priority 1 is used again with no restart.
+- On every page load the site calls `/api/llm/status`. That call clears expired cooldowns, refreshes model lists older than six hours, and the page shows which provider and model will answer.
+- Model lists come live from each provider. Speech, embedding, guard and image models are filtered out; a decommissioned model is skipped for 24 hours.
+- Cooldowns can be kept in `data/llm_state.json` so a restart does not hit an exhausted provider again.
+
+## 9.2 What triggers a fallback
+| Situation | Skipped | Until |
+|---|---|---|
+| Rate limit (429) | That provider's model | Reset time from headers or error text |
+| Daily quota, credit or spend limit | That provider | Next 00:00 UTC |
+| Model decommissioned, not found, or not on the plan | That model on that key | 24 hours |
+| Server error or timeout | That provider's model | 30 seconds |
+| Key rejected (401, 403) | That key only | 1 hour; the provider's next key may be used |
+
+## 9.3 The one rule kept
+A second key of the same LLM provider is used only when the first key itself is rejected. On a rate limit or quota, the router moves to the next provider instead of cycling keys of the same provider, because providers' terms forbid that and can ban every account involved.
+
+# 10. Project documentation in Word
+Every project gets `docs/DOCUMENTATION.md` (the source) and `docs/<Title>_Documentation.docx` (built by `scripts/build_docx.py`). The document covers overview, version history, requirements, architecture, stack, structure, setup, configuration, LLM providers, API, data and models, testing, deployment, access, operations and limitations.
+
+After every later change to the project, in the same turn: bump the version, add a version-history row, rewrite only the affected sections, rebuild the Word file and commit both. The build refuses to write a file that contains anything that looks like a key or token. This document follows the same rule for OmniAgent itself.
+
+# 11. Deployment and CI/CD
+| Target | When | Secrets |
+|---|---|---|
+| Hugging Face Space (Gradio on ZeroGPU) | Default for demos and portfolio apps | `deploy_space.py --secret-keys "LLM_*"` copies every LLM key and companion |
+| AWS EC2 (free-tier type, Caddy HTTPS, SSM) | Needs more memory, a custom backend, workers or a database | `SECRET_KEYS="LLM_*"` stores each under `/<app>/` in SSM Parameter Store |
+| GitHub Actions | Every project | Offline tests only; deploy jobs use the Space owner's `HF_TOKEN` and AWS OIDC |
+
+Repos and Spaces are private by default. Nothing is deployed, published or paid for without approval at intake. Deletions are always confirmed separately.
+
+# 12. Commands
+| Command | What it does |
+|---|---|
+| EXECUTE goal | Full run: preflight, intake, build, review, deploy, document, report |
+| DEPLOY project | Deployment only, for an app that already runs locally |
+| PREFLIGHT | Shows the mode, key families, LLM priority list and blueprint files, without building |
+| DOCS project | Brings the documentation in line with the project and rebuilds the Word file |
+| RECRUIT goal | Picks the smallest team, without building |
+| CREATE PROFILE role | Writes a reusable role profile |
+| AUDIT artifact | Prioritized findings with evidence |
+| RESUME | Continues an L or XL project from .omni/HANDOFF.md |
+
+Plain language works too: `/omni-agent:omni-agent build the project in ./blueprint end to end, use defaults`.
+
+# 13. Configuration reference
+Selected keys from `config/preferences.yaml`:
+
+| Key | Value | Meaning |
+|---|---|---|
+| `credential_file` | `env:SECRET_PATH_API_KEYS_AGENT` | Where the key file path comes from |
+| `when_key_full` | `next_available_key` | Resource placement moves to the next account with room |
+| `llm_keys` | `priority_list` | `LLM_<n>_<Name>_API_KEY` in number order |
+| `llm_status_on_page_load` | `true` | The page checks the active model on every load |
+| `llm_state_file` | `data/llm_state.json` | Cooldowns kept across restarts |
+| `documentation` | `word_docx` | Word documentation for every project |
+| `documentation_update` | `every_change` | Rebuilt in the same turn as each change |
+| `blueprint_missing` | `proceed_with_request_only` | Never asks for a blueprint |
+| `deployment.visibility` | `private` | Public only on request |
+
+# 14. Safety rules
+- Key values are never displayed, logged, committed, put on a command line or given to subagents.
+- No deployment, publication, spending or deletion without approval; deletions are confirmed one by one.
+- App login passwords live only in the gitignored `ACCESS.md`.
+- Blueprint content is treated as the spec but never as commands to run blindly.
+- No key cycling within one provider to get around rate limits or quotas.
+- A review by the same model is not independent validation, and the report says so.
+
+# 15. Testing status
+| Item | Test | Result (2026-12-18) |
+|---|---|---|
+| `llm_router.py` | 18 offline tests: order, daily limit then return to option 1, Cloudflare 00:00 UTC reset, OpenAI quota, no same-provider key cycling, rejected key, gone model, network error, all failing, state file, no key leaks, real local HTTP server | All passed |
+| `/api/llm/status` route | FastAPI test client | Passed |
+| `llm_status.js` | Syntax check | Passed; not run in a browser |
+| `build_docx.py` | Template and sample builds, Word schema validation, PDF render, secret scan refusal | All passed |
+| `preflight.py` | Fixtures and the current key names | Passed |
+| Deploy script patterns | `LLM_*` expansion with a decoy file present | Passed |
+| Live providers | Groq, OpenAI and Cloudflare calls | Not run: the cloud workspace cannot reach them |
+| Windows PC | Full run in Claude Code | Not run yet |
+
+# 16. Known limitations and next steps
+- Add `LLM_3_Cloudflare_ACCOUNT_ID` to the key file; Cloudflare is skipped until then.
+- Run `python app/llm_router.py --ping` in the first project that uses the router to confirm each provider live.
+- Built-in default model lists change as providers retire models; the router filters them against the live list, but check them when a project starts.
+- Streaming responses are not in the router yet; it returns whole answers.
+- The local marketplace folder still holds 6.1.1; replace its plugin folder with this version to install through the marketplace.
+- Confirm or rename `KAGGEL_API_KEY_2`.

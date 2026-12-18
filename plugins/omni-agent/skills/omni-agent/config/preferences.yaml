@@ -35,6 +35,11 @@ occupied_resource_check: at_intake_and_on_failure
 # Exception: inference API rate limits and token quotas never rotate keys of the same provider.
 rate_limit_policy: backoff_cache_or_other_provider
 
+# --- Documentation -------------------------------------------------------------
+documentation: word_docx                 # docs/DOCUMENTATION.md -> docs/<Title>_Documentation.docx
+documentation_update: every_change       # same turn as the change: version bump, history row, rebuild
+documentation_page_size: A4
+
 # --- Blueprint ----------------------------------------------------------------
 # Auto-detected every build by runtime/preflight.py. First match wins:
 # a path named in the request, the OMNI_BLUEPRINT_DIR user env var, then these folders in the project.
@@ -47,10 +52,15 @@ github_auth: gh_cli          # verify with `gh auth status`
 aws_auth: aws_cli_login      # verify with `aws sts get-caller-identity`
 
 # --- LLM ---------------------------------------------------------------------
-# Use a provider whose key already exists in the credential file; Groq first.
+# LLM keys are an ordered priority list: LLM_<n>_<Name>_API_KEY (n = priority across providers).
+# Companions: LLM_<n>_<Name>_ACCOUNT_ID (Cloudflare), _MODELS (preferred order), _BASE_URL (other providers).
+# Apps call LLMs only through templates/app/llm_router.py: fall back on any limit, back to #1 after the reset.
 # Check the provider's deprecation page before choosing a model ID.
+llm_keys: priority_list                  # LLM_<n>_<Name>_API_KEY
+llm_router: templates/app/llm_router.py
+llm_status_on_page_load: true            # GET /api/llm/status on every load; badge shows the answering model
+llm_state_file: data/llm_state.json      # keeps cooldowns across restarts; gitignored
 llm_provider: prefer_existing_keys
-llm_provider_order: [groq]
 model_provider: auto
 
 # --- Deployment ---------------------------------------------------------------

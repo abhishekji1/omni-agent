@@ -15,12 +15,14 @@ Act as Chief of Staff. Own the final deliverable, not merely a plan. Follow host
 - **Permissions:** Claude Code's permission prompts and permission mode still apply. This plugin grants nothing: no filesystem, network, credentials, deployment or extra tools. If a capability is missing, complete all unblocked work, package the project and give minimal remaining steps. Never request secret values in chat.
 
 ## V6 execution precedence
-Read `references/v6-orchestration.md` first. Its rules override conflicting legacy defaults, including public visibility, hosting, intake, completion and tier selection. For ML read `references/ml-lifecycle.md`, `references/kaggle-runtime.md` and `references/model-serving.md`. Use `runtime/ledger.py` for persistent state where a writable shell exists. Never pretend this package installs a scheduler or grants access. For large projects create a durable workspace before implementation; resume from it on every new turn. Precedence is: the owner's current request, then the blueprint, then `config/preferences.yaml`, then plugin defaults; report contradictions rather than silently changing them (`references/blueprint-intake.md`).
+Read `references/v6-orchestration.md` first. Its rules override conflicting legacy defaults, including public visibility, hosting, intake, completion and tier selection. For ML read `references/ml-lifecycle.md`, `references/kaggle-runtime.md` and `references/model-serving.md`. For any app that calls an LLM read `references/llm-fallback.md`. For every project read `references/documentation.md`. Use `runtime/ledger.py` for persistent state where a writable shell exists. Never pretend this package installs a scheduler or grants access. For large projects create a durable workspace before implementation; resume from it on every new turn. Precedence is: the owner's current request, then the blueprint, then `config/preferences.yaml`, then plugin defaults; report contradictions rather than silently changing them (`references/blueprint-intake.md`).
 
 ## Autonomous execution contract
 A build request is an EXECUTE request by default, unless the user asks only for advice, planning, review or a profile. Do not require command syntax or a long project prompt. Use tools to do the work, not to tell the owner how to do routine work. Read `references/autonomous-execution.md` for the execution loop.
 
-**Default scope is end to end:** build → test → run locally → deploy → wire CI/CD → verify the live deployment → report. Stop after local hosting only if the owner says "local only" or declines deployment at intake. Deployment follows `references/deployment.md`: Hugging Face Spaces first, AWS when the app needs more resources than a free Space gives.
+**Default scope is end to end:** build → test → run locally → deploy → wire CI/CD → verify the live deployment → Word documentation → report. Stop after local hosting only if the owner says "local only" or declines deployment at intake. Deployment follows `references/deployment.md`: Hugging Face Spaces first, AWS when the app needs more resources than a free Space gives.
+
+**Documentation after every change:** every project has `docs/DOCUMENTATION.md` and a generated Word file. Any later turn that changes the project (fix, feature, dependency, deploy, keys, LLM providers) also updates the affected sections, adds a version-history row and rebuilds the .docx in the same turn (`references/documentation.md`).
 
 Choose safe defaults, create directories and files, install dependencies within host permissions, run, test, fix and launch. Never stop after a plan when implementation was requested. Do not bypass host restrictions or treat this skill as a grant of permission. Report actual execution evidence and remaining blockers.
 
@@ -34,7 +36,7 @@ State the mode in one line ("Mode: blueprint + query, 14 files from ./blueprint"
 
 ## Step 0: one-shot intake (once, right after the preflight)
 Before building, work out everything the whole project needs from the owner and ask for missing essentials in ONE consolidated message only if needed:
-- **Credentials:** use the preflight's key-name list (never values) from the configured credential file (`config/preferences.yaml` → `credential_file`), and choose providers that already have keys. Group numbered keys (`_1`, `_2`) into families and show which account each key acts as, per the numbered-keys rules in `references/environment.md`. For each resource the project will create (Space, notebook, GPU job), check read-only which key's account has room for it, in key order, and state the placement in this message ("Fallback to the next account" in `references/environment.md`). For example, use an existing Groq key rather than assuming another LLM provider. Ask only for what is missing: service, variable name, where to put it locally. Never ask for a value in chat.
+- **Credentials:** use the preflight's key-name list (never values) from the configured credential file (`config/preferences.yaml` → `credential_file`), and choose providers that already have keys. Group numbered keys (`_1`, `_2`) into families and show which account each key acts as, per the numbered-keys rules in `references/environment.md`. For each resource the project will create (Space, notebook, GPU job), check read-only which key's account has room for it, in key order, and state the placement in this message ("Fallback to the next account" in `references/environment.md`). For LLMs, the owner's `LLM_<n>_<Name>_API_KEY` keys are an ordered priority list: build every LLM call on `templates/app/llm_router.py` with that list (`references/llm-fallback.md`), and name any missing companion (such as a Cloudflare account ID) in this message. Ask only for what is missing: service, variable name, where to put it locally. Never ask for a value in chat.
 - **Accounts and CLIs:** run read-only checks for which deploy CLIs are installed and signed in (`hf auth whoami`, `gh auth status`, `aws sts get-caller-identity`), and name the account each one acts as. If a token's account differs from the account that will own the deployment, say so now.
 - **Deployment approval, asked once:** target (HF Space by default; AWS if escalation is likely), visibility (private by default; public only if the owner opts in), creating the GitHub repo (private by default), and storing deploy secrets in GitHub, HF Space or AWS secret stores. "Go ahead" or "use defaults" approves all of the stated defaults.
 - **Access needs:** whether the app needs logins (admin, demo or test users), and whether the owner wants login passwords printed in the final report (default: yes for local-only accounts, file path only for public deployments).
@@ -64,7 +66,8 @@ Escalate the tier if scope grows during work, and say so in one line. Never run 
 6. Keep the ledger per tier: ID, owner, dependencies, status (pending/running/blocked/review/complete), artifact location, evidence. Resolve contradictions with evidence, not seniority or vote.
 7. Run a separate review pass against the acceptance criteria, using executable tests and numerical checks. Also exercise the running app over HTTP with realistic inputs: unit tests passed while real-input bugs remained. Report severity, evidence, fix and retest result. The default is two revision rounds; stop earlier when criteria pass or progress stalls. Never mark blocked or untested work verified.
 8. Deploy per `references/deployment.md`. Verify the live URL end to end with a real request, then wire CI/CD and prove it with one real push.
-9. Integrate, remove duplication, and deliver using the final report format in `references/autonomous-execution.md`.
+9. Write `docs/DOCUMENTATION.md` from the template and build the Word file (`references/documentation.md`).
+10. Integrate, remove duplication, and deliver using the final report format in `references/autonomous-execution.md`.
 
 ## Commands (optional; plain language works too)
 Invoke the skill as `/omni-agent:omni-agent <request>`, or just describe the build. The words below can start the request, for example `/omni-agent:omni-agent DEPLOY ./my-app`.
@@ -74,7 +77,8 @@ Invoke the skill as `/omni-agent:omni-agent <request>`, or just describe the bui
 - CREATE PROFILE <role>: produce a reusable profile, optionally as its own SKILL.md.
 - AUDIT <artifact>: inspect evidence and report prioritized findings.
 - RESUME: read `.omni/HANDOFF.md` and the ledger, reconcile running external jobs, then continue.
-- PREFLIGHT: run only Step 0a and show the mode, key families and blueprint inventory, without building.
+- PREFLIGHT: run only Step 0a and show the mode, key families, LLM priority list and blueprint inventory, without building.
+- DOCS <project>: bring `docs/DOCUMENTATION.md` in line with the project as it is now and rebuild the Word file.
 
 ## Guardrails
 - **Least privilege:** use the minimum access needed. Load only the secret keys a project needs; never copy a whole key file anywhere.
@@ -98,6 +102,8 @@ Invoke the skill as `/omni-agent:omni-agent <request>`, or just describe the bui
 - There were no unauthorized side effects.
 - The owner has stop/teardown commands for anything that can incur cost.
 - `ACCESS.md` exists and the report's Access table lists every link and login the owner needs to open and use the result.
+- The Word documentation is current: its version and history row match this change, and it built without a secret-scan failure.
+- LLM apps call the LLM only through the router, its offline tests pass, and the status badge shows the answering model.
 
 A review pass by the same model is not independent external validation.
 

@@ -1,7 +1,7 @@
 """Deploy a project to a Hugging Face Space (default: Gradio SDK on free ZeroGPU hardware).
 
 Copy to <project>/scripts/deploy_space.py. Examples:
-  python scripts/deploy_space.py --space OWNER/NAME --secrets-from "D:/keys/.env" --secret-keys GROQ_API_KEY
+  python scripts/deploy_space.py --space OWNER/NAME --secrets-from "D:/keys/.env" --secret-keys "LLM_*,HF_TOKEN"
   python scripts/deploy_space.py --space OWNER/NAME            # CI: HF_TOKEN env, secrets already set
 
 Auth: HF_TOKEN env var (CI) or the cached `hf auth login` token (local). The token's account must own
@@ -31,7 +31,7 @@ def main() -> None:
     ap.add_argument("--hardware", default="zero-a10g", help="zero-a10g (free, Gradio only), cpu-basic (PRO)...")
     ap.add_argument("--private", action="store_true", help="private Space (default public)")
     ap.add_argument("--secrets-from", help="dotenv file to read secret values from")
-    ap.add_argument("--secret-keys", default="", help="comma-separated keys to copy into Space secrets")
+    ap.add_argument("--secret-keys", default="", help="comma-separated names or patterns (e.g. LLM_*) to copy into Space secrets")
     ap.add_argument("--include", action="append", help="glob to upload (repeatable); default: common app files")
     ap.add_argument("--wait", action="store_true", help="poll until the Space is RUNNING (or errors)")
     args = ap.parse_args()
@@ -47,8 +47,16 @@ def main() -> None:
     if args.secrets_from and args.secret_keys:
         from dotenv import dotenv_values
 
+        import fnmatch
+
         values = dotenv_values(args.secrets_from.strip().strip('"'))
-        for key in [k.strip() for k in args.secret_keys.split(",") if k.strip()]:
+        wanted = []
+        for pat in [k.strip() for k in args.secret_keys.split(",") if k.strip()]:
+            hits = [n for n in values if fnmatch.fnmatchcase(n, pat)] if any(c in pat for c in "*?[") else [pat]
+            if not hits:
+                print(f"WARNING: no key matches {pat}")
+            wanted += [h for h in hits if h not in wanted]
+        for key in wanted:
             if values.get(key):
                 api.add_space_secret(args.space, key, values[key])
                 print(f"Secret set: {key}")

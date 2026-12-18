@@ -10,6 +10,11 @@ Adapted from the TXT RAG reference run (2026-12). Copy them into the project and
 | `aws/deploy.sh` | `deploy/ec2/deploy.sh` (commit it executable) | Pull main, load SSM secrets from `/<app>/*`, rebuild, run the app with Caddy HTTPS on `<ip>.sslip.io` |
 | `ci/ci.yml` | `.github/workflows/ci.yml` | Test, then deploy to HF (`HF_TOKEN` + `HF_SPACE`) and EC2 (OIDC + SSM) on pushes to main |
 | `app/guard.py` | `app/guard.py` | Per-IP rate limits, a daily LLM budget, an optional access code |
+| `app/llm_router.py` | `app/llm_router.py` | LLM priority list from `LLM_<n>_<Name>_API_KEY`: live model lists, fallback on limits, back to #1 after the reset, `/api/llm/status` |
+| `app/test_llm_router.py` | `tests/test_llm_router.py` | 18 offline tests for the router (fake providers and clock, one local HTTP server) |
+| `app/llm_status.js` | `app/static/llm_status.js` | Calls `/api/llm/status` on every page load and shows the answering model |
+| `docs/DOCUMENTATION.template.md` | `docs/DOCUMENTATION.md` | Section layout for the project documentation |
+| `docs/build_docx.py` | `scripts/build_docx.py` | Builds the Word file from `docs/DOCUMENTATION.md` (python-docx), with a secret scan |
 
 ## What the project needs
 - **Docker:** a `Dockerfile` that listens on `APP_PORT` (default 7860), with a health endpoint, `/api/health` by default (set `HEALTH_PATH=/` for a Gradio-only app).

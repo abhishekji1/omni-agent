@@ -1,3 +1,10 @@
+# v6.5.0 (2026-12-18)
+- LLM priority list: keys named `LLM_<n>_<Name>_API_KEY` (for example `LLM_1_Groq_API_KEY`, `LLM_2_OpenAI_API_KEY`, `LLM_3_Cloudflare_API_KEY`) are tried in number order across providers. Companions `_ACCOUNT_ID` (Cloudflare), `_MODELS`, `_BASE_URL`.
+- New `templates/app/llm_router.py` (standard library): live model lists per provider, model then provider fallback on rate limits, daily quotas, spend limits, 5xx, timeouts, gone models and rejected keys; cooldowns from `retry-after` and `x-ratelimit-reset-*` headers or 00:00 UTC; back to priority 1 automatically after the reset; `/api/llm/status` and `llm_status.js` check on every page load; optional state file; never cycles keys of one provider on a limit. 18 offline tests.
+- New `references/llm-fallback.md`. Preflight shows the LLM priority list and flags a Cloudflare key without its account ID.
+- Word documentation for every project: `templates/docs/DOCUMENTATION.template.md` and `build_docx.py` (python-docx, A4, title page, contents filled at build time, header, page numbers, tables, code, links, images, secret scan). Updated, versioned and rebuilt in the same turn as every change to the project (`references/documentation.md`). New DOCS command.
+- Deploy scripts accept patterns: `--secret-keys "LLM_*"` (HF) and `SECRET_KEYS="LLM_*"` (EC2); EC2 destroy removes every parameter under `/<app>/`.
+
 # v6.4.2 (2026-12-18)
 - Any number of keys per service. When the current account cannot take a resource for any reason (full slots, used-up quota, limit or payment error, invalid or revoked key, suspended account), OmniAgent places it on the next numbered key with room: planned at intake, and automatically mid-run with a log of key tried, reason and key used. All keys full stops only that step.
 - One account owns each whole resource (creation, secrets, CI token); training moves accounts only at a checkpoint.

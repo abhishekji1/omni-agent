@@ -57,6 +57,11 @@ KINDS = {
     "diagram": {".drawio", ".mmd", ".puml", ".excalidraw"},
 }
 SECRET_FILE_RE = re.compile(r"(^\.env(\..*)?$)|(\.(pem|key|p12|pfx)$)|(^id_(rsa|ed25519)$)|(^credentials(\.json)?$)|(^kaggle\.json$)", re.I)
+LLM_VAR_RE = re.compile(r"^LLM_(\d+)_([A-Za-z0-9]+)_(API_KEY|MODELS|BASE_URL|ACCOUNT_ID)$", re.I)
+LLM_KNOWN = {"groq": "groq", "openai": "openai", "cloudflare": "cloudflare", "cf": "cloudflare", "workersai": "cloudflare",
+             "gemini": "gemini", "google": "gemini", "openrouter": "openrouter", "mistral": "mistral",
+             "together": "together", "cerebras": "cerebras", "deepseek": "deepseek"}
+LLM_NEEDS_MODELS = {"openrouter", "together"}
 KEY_LINE_RE = re.compile(r"^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_.\-]*)\s*=\s*(.*)$")
 
 
@@ -165,10 +170,49 @@ def read_key_names(path):
     return names, dupes
 
 
+def llm_priority_list(names):
+    """LLM_<n>_<Name>_API_KEY entries plus their companions. Names only."""
+    entries, warnings = {}, []
+    for entry in names:
+        m = LLM_VAR_RE.match(entry["name"])
+        if not m:
+            continue
+        n, name, kind = int(m.group(1)), m.group(2), m.group(3).upper()
+        e = entries.setdefault((n, name.lower()), {"priority": n, "name": name, "has": set(), "empty": set()})
+        e["has"].add(kind)
+        if entry["empty"]:
+            e["empty"].add(kind)
+    out = []
+    for (n, low), e in sorted(entries.items()):
+        provider = LLM_KNOWN.get(low, "unknown")
+        notes = []
+        if "API_KEY" not in e["has"] or "API_KEY" in e["empty"]:
+            notes.append("no API key value")
+        if provider == "cloudflare" and ("ACCOUNT_ID" not in e["has"] or "ACCOUNT_ID" in e["empty"]):
+            notes.append(f"needs LLM_{n}_{e['name']}_ACCOUNT_ID (Cloudflare account ID)")
+        if provider == "unknown" and "BASE_URL" not in e["has"]:
+            notes.append(f"unknown provider: needs LLM_{n}_{e['name']}_BASE_URL and _MODELS")
+        if provider in LLM_NEEDS_MODELS and "MODELS" not in e["has"]:
+            notes.append(f"no default models: set LLM_{n}_{e['name']}_MODELS")
+        out.append({"priority": n, "name": e["name"], "provider": provider,
+                    "companions": sorted(k for k in e["has"] if k != "API_KEY"), "notes": notes})
+        warnings += [f"LLM_{n}_{e['name']}: {x}" for x in notes]
+    nums = [o["priority"] for o in out]
+    for d in sorted({x for x in nums if nums.count(x) > 1}):
+        warnings.append(f"LLM priority {d} is used by more than one provider; order between them is alphabetical")
+    provs = [o["provider"] for o in out if o["provider"] != "unknown"]
+    for p in sorted({x for x in provs if provs.count(x) > 1}):
+        warnings.append(f"LLM: {p} appears more than once; a limit on {p} pauses all of its keys, the second key "
+                        "is only used if the first is rejected")
+    return out, warnings
+
+
 def group_families(names):
     families, warnings = {}, []
     for entry in names:
         name = entry["name"]
+        if LLM_VAR_RE.match(name):
+            continue
         m = re.match(r"^(.*?)_(\d+)$", name)
         base, idx = (m.group(1), int(m.group(2))) if m else (name, 1)
         service, warn = _service_for(base)
@@ -267,10 +311,12 @@ def main():
 
     project = str(Path(args.project).resolve())
     cred_info, cred_path = find_credential_file(project)
-    families, warnings = {}, []
+    families, warnings, llm_list = {}, [], []
     if cred_path:
         names, dupes = read_key_names(cred_path)
         families, warnings = group_families(names)
+        llm_list, llm_warnings = llm_priority_list(names)
+        warnings += llm_warnings
         warnings += [f"{d}: defined more than once in the key file; the last one wins in most loaders" for d in sorted(set(dupes))]
         cred_info["key_count"] = len(names)
     bp_info, bp_path = find_blueprint(project, args.blueprint)
@@ -280,7 +326,7 @@ def main():
     mode = "blueprint + query" if bp_info["status"] == "found" else "query only"
     keys_mode = "keys available" if families else "no key file: build offline-first, list needed keys at intake"
     out = {"project": project, "mode": mode, "keys_mode": keys_mode,
-           "credentials": cred_info, "key_families": families, "key_warnings": warnings, "blueprint": bp_info}
+           "credentials": cred_info, "key_families": families, "llm_priority": llm_list, "key_warnings": warnings, "blueprint": bp_info}
 
     if args.json:
         json.dump(out, sys.stdout, indent=2)
@@ -297,6 +343,12 @@ def main():
     for base, fam in sorted(families.items()):
         ks = ", ".join(f"#{k['index']} {k['name']}{' (empty)' if k['empty'] else ''}" for k in fam["keys"])
         print(f"  - {fam['service']:<12} {ks}")
+    if llm_list:
+        order = " -> ".join(f"#{o['priority']} {o['name']}" for o in llm_list)
+        print(f"  - LLM priority list: {order}")
+        for o in llm_list:
+            extra = f" (+{', '.join(o['companions'])})" if o["companions"] else ""
+            print(f"      #{o['priority']} {o['name']:<12} provider: {o['provider']}{extra}")
     for w in warnings:
         print(f"  ! {w}")
     b = bp_info

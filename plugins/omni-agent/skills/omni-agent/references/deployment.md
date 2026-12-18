@@ -44,6 +44,7 @@ Copy `templates/app/guard.py` and wire it into every request path, in both front
 **Cost control:** skip the LLM call when retrieval finds nothing relevant.
 
 ## 4. Secrets
+- **LLM keys:** pass the pattern `LLM_*` (`--secret-keys "LLM_*"` for HF, `SECRET_KEYS="LLM_*"` for EC2) so every key in the priority list and its companions (`_ACCOUNT_ID`, `_MODELS`, `_BASE_URL`) reach the deployment.
 - **Source:** the credential file from preferences. Load only the keys the app needs.
 - **HF Space:** `HfApi().add_space_secret(space, KEY, value)`, read straight from the dotenv file and never printed (see `templates/hf/deploy_space.py --secrets-from`).
 - **AWS:** SSM Parameter Store `SecureString` under `/<app>/<KEY>`. The instance role gets `ssm:GetParameter` on that path only. On the instance, write the values to a root-only env file with mode 600 and pass it with `docker run --env-file`.
@@ -66,7 +67,7 @@ Copy `templates/app/guard.py` and wire it into every request path, in both front
    short_description: <max ~60 chars>
    ---
    ```
-2. Run `python templates/hf/deploy_space.py --space OWNER/NAME --secrets-from <keys.env> --secret-keys GROQ_API_KEY --include "app/*.py" --include "gradio_app.py" ...`. It creates the Space on ZeroGPU (`exist_ok`), sets the secrets, and uploads an **explicit allow-list** of files, so `.env`, `.venv` and `.git` never leave the machine.
+2. Run `python templates/hf/deploy_space.py --space OWNER/NAME --secrets-from <keys.env> --secret-keys "LLM_*" --include "app/*.py" --include "gradio_app.py" ...`. It creates the Space on ZeroGPU (`exist_ok`), sets the secrets, and uploads an **explicit allow-list** of files, so `.env`, `.venv` and `.git` never leave the machine.
 3. Poll `get_space_runtime(space).stage` until it reaches `RUNNING`. On a `*_ERROR` stage, read `runtime.raw["errorMessage"]`.
 4. Verify end to end with `gradio_client.Client(space).predict(..., api_name="/<fn>")` and check the answer content, not just HTTP 200. Also `curl https://<owner>-<name>.hf.space/`.
 

@@ -12,7 +12,7 @@
 #   scripts/aws_ec2.sh destroy   terminate and delete everything this script created
 #
 # Env: APP_NAME (required, e.g. txt-rag), REPO (owner/name, required), APP_PORT (default 7860),
-#      SECRET_KEYS (space-separated, e.g. "GROQ_API_KEY"), KEYS_FILE (dotenv; default $SECRET_PATH_API_KEYS_AGENT),
+#      SECRET_KEYS (space-separated names or patterns, e.g. "LLM_* HF_TOKEN"), KEYS_FILE (dotenv; default $SECRET_PATH_API_KEYS_AGENT),
 #      HEALTH_PATH (default /api/health; use / for Gradio), AWS_REGION (default CLI region),
 #      INSTANCE_TYPE (default: first free-tier type of t3.micro/t2.micro/t3.small; bigger = state cost first).
 set -euo pipefail
@@ -69,8 +69,27 @@ put_secrets() {
   local file="${KEYS_FILE:-${SECRET_PATH_API_KEYS_AGENT:-}}"
   file="${file%\"}"; file="${file#\"}"
   [ -f "$file" ] || { echo "Set KEYS_FILE to the dotenv file holding: $SECRET_KEYS"; exit 1; }
-  local key tmp
-  for key in $SECRET_KEYS; do
+  # Expand patterns such as LLM_* against the key NAMES in the file (values are never printed).
+  local keys key tmp
+  keys="$(SECRET_KEYS="$SECRET_KEYS" python - "$file" <<'PY'
+import fnmatch, os, sys
+from pathlib import Path
+names = []
+for line in Path(sys.argv[1]).read_text(encoding="utf-8-sig").splitlines():
+    k, sep, v = line.partition("=")
+    k = k.strip().removeprefix("export ").strip()
+    if sep and k and not k.startswith("#") and v.strip().strip('"').strip("'"):
+        names.append(k)
+out = []
+for pat in os.environ["SECRET_KEYS"].split():
+    hits = [n for n in names if fnmatch.fnmatchcase(n, pat)] if any(c in pat for c in "*?[") else [pat]
+    if not hits:
+        print(f"WARNING: no key matches {pat}", file=sys.stderr)
+    out += [h for h in hits if h not in out]
+print(" ".join(out))
+PY
+)"
+  for key in $keys; do
     tmp="$(mktemp)"; TMPFILES+=("$tmp"); chmod 600 "$tmp"
     # Build the request JSON from the file without echoing the value or putting it on a command line.
     python - "$file" "$key" "/$NAME/$key" > "$tmp" <<'PY'
@@ -219,7 +238,10 @@ cmd_destroy() {
   aws iam delete-role --role-name "$ROLE" 2>/dev/null || true
   aws iam delete-role-policy --role-name "$GHA_ROLE" --policy-name ssm-redeploy 2>/dev/null || true
   aws iam delete-role --role-name "$GHA_ROLE" 2>/dev/null || true
-  for key in $SECRET_KEYS; do aws ssm delete-parameter --name "/$NAME/$key" 2>/dev/null || true; done
+  local p
+  for p in $(MSYS_NO_PATHCONV=1 aws ssm get-parameters-by-path --path "/$NAME/" --query 'Parameters[].Name' --output text 2>/dev/null); do
+    MSYS_NO_PATHCONV=1 aws ssm delete-parameter --name "$p" 2>/dev/null || true
+  done
   echo "Destroyed. (Account-wide GitHub OIDC provider left in place; it is free and may serve other repos.)"
 }
 
