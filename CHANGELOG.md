@@ -1,0 +1,94 @@
+# Changelog
+
+Newest first. Every version listed with a date has a git tag and a GitHub release. v6.4.0 and v6.4.1 were never packaged on their own; their changes ship in the v6.4.2 commit.
+
+## v6.5.0 (2026-12-18)
+- LLM priority list: keys named `LLM_<n>_<Name>_API_KEY` (for example `LLM_1_Groq_API_KEY`, `LLM_2_OpenAI_API_KEY`, `LLM_3_Cloudflare_API_KEY`) are tried in number order across providers. Companions `_ACCOUNT_ID` (Cloudflare), `_MODELS`, `_BASE_URL`.
+- New `templates/app/llm_router.py` (standard library): live model lists per provider, model then provider fallback on rate limits, daily quotas, spend limits, 5xx, timeouts, gone models and rejected keys; cooldowns from `retry-after` and `x-ratelimit-reset-*` headers or 00:00 UTC; back to priority 1 automatically after the reset; `/api/llm/status` and `llm_status.js` check on every page load; optional state file; never cycles keys of one provider on a limit. 18 offline tests.
+- New `references/llm-fallback.md`. Preflight shows the LLM priority list and flags a Cloudflare key without its account ID.
+- Word documentation for every project: `templates/docs/DOCUMENTATION.template.md` and `build_docx.py` (python-docx, A4, title page, contents filled at build time, header, page numbers, tables, code, links, images, secret scan). Updated, versioned and rebuilt in the same turn as every change to the project (`references/documentation.md`). New DOCS command.
+- Deploy scripts accept patterns: `--secret-keys "LLM_*"` (HF) and `SECRET_KEYS="LLM_*"` (EC2); EC2 destroy removes every parameter under `/<app>/`.
+
+## v6.4.2 (2026-12-18)
+- Any number of keys per service. When the current account cannot take a resource for any reason (full slots, used-up quota, limit or payment error, invalid or revoked key, suspended account), OmniAgent places it on the next numbered key with room: planned at intake, and automatically mid-run with a log of key tried, reason and key used. All keys full stops only that step.
+- One account owns each whole resource (creation, secrets, CI token); training moves accounts only at a checkpoint.
+- Exception kept: inference API rate limits and token quotas are handled by backoff, caching or another provider, never by cycling same-provider keys.
+- Preflight warns when two keys share a number and when numbering has gaps.
+
+## v6.4.1 (2026-12-18)
+- Key 2 of each family is recorded as a teammate's account used with consent (`secondary_keys_owner`). When key 1's account is full, placing the new resource on key 2 is the stated intake default instead of a question; the resource, its secrets and its CI token all come from key 2's account. Rate limits are still never handled by cycling keys.
+
+## v6.4.0 (2026-12-18)
+- Blueprint auto-detection: every build runs `runtime/preflight.py` first. A blueprint named in the request, the `OMNI_BLUEPRINT_DIR` variable, or a `blueprint/` folder in the project switches the run to "blueprint + query"; otherwise it goes with the request alone and never asks for a blueprint.
+- New `references/blueprint-intake.md`: how to read every blueprint file type, REQUIREMENTS.md with sources and acceptance tests, precedence (request, blueprint, preferences, defaults), conflicts and infeasible MUSTs raised at intake, Blueprint coverage in the final report.
+- Preflight resolves `SECRET_PATH_API_KEYS_AGENT` (process env, then Windows registry, quotes stripped, folder value means its `.env`), lists key names only grouped into numbered families, flags empty, duplicate and misspelled keys. No key file means an offline-first build with the needed key names listed at intake.
+- Occupied resources: per-key read-only capacity check at intake (ZeroGPU Space slots, running Kaggle sessions). If key 1 is full, the placement choice goes into the single intake message instead of stopping mid-run; the choice is recorded in `ACCESS.md`. Rate limits use backoff, caching or another provider, never same-provider key cycling.
+- New PREFLIGHT command. Completion gate checks blueprint MUSTs.
+
+## v6.3.0 (2026-12-18)
+- Numbered key families: `NAME_1`, `NAME_2` (unsuffixed = 1) are treated as separate accounts of one service; intake shows a key-to-account table and flags misspelled or duplicate keys.
+- Keys are mapped to the variable each tool expects only at use time; the owner's key file is never rewritten.
+- Automatic fallback to the next key only when a key is invalid, expired or lacks a needed permission. Plan limits and usage quotas stop and ask the owner; keys are never rotated to stretch quotas. Kaggle second keys only for a different, consenting person.
+
+## v6.2.0 (2026-12-17)
+- Final report gains a mandatory **Access** table: local, live, admin, API docs, GitHub, CI and model links with status, plus app logins.
+- New gitignored `ACCESS.md` in every project holding links, app logins and where provider secrets are stored.
+- Split secret handling: provider keys and tokens are never shown; credentials for accounts the project creates are deliverables, shown in the report when the owner asks or when the account is local-only.
+- Intake asks whether the app needs logins and whether passwords should be printed in the report. Random passwords only; no `admin123`-style samples.
+- Completion gate and live checklist require every link and login to be opened once.
+
+## v6.1.1 (2026-12-17)
+- Plugin-only zip for the Claude app's plugin upload (manifest at the zip root folder).
+- SKILL.md falls back to its own folder when `${CLAUDE_PLUGIN_ROOT}` is not substituted.
+
+## v6.1.0 (2026-12-17): Claude Code plugin
+- Repackaged from the Codex layout (`.codex-plugin/`) to Claude Code: `.claude-plugin/plugin.json`, inside a local marketplace (`abhi-omni`) for one-command install.
+- Replaced the ChatGPT/Codex runtime adapter with a Claude Code adapter: paths from `${CLAUDE_PLUGIN_ROOT}`, roles as real Agent-tool subagents for tier M and above, a separate reviewer subagent, task-list progress, background Bash for long processes.
+- Added the XL tier to the SKILL.md tier table (it existed only in `v6-orchestration.md`).
+- Made visibility consistent with the v6 rule: private repo and Space by default, public only on opt-in. `deployment.md` notes that a private repo needs an authenticated EC2 clone.
+- Added the RESUME command; removed ChatGPT/Codex host sections.
+
+## v6.0.2 (2026-12-16): Codex plugin, renamed OmniAgent
+Adds XL tier, blueprint intake, durable handoff, ML experiment protocol, Kaggle recovery and multi-account policy, model registry and serving, local SQLite helper. V6 precedence overrides legacy public defaults. Legacy deployment templates retained but must be reviewed and adapted before execution. No live provider integration claimed.
+
+## v5 (2026-12-16): omni-agency skill
+Learned from a real end-to-end run (TXT RAG: local, then HF ZeroGPU Space, then AWS EC2, then GitHub Actions to both).
+- **End to end by default:** build, local, deploy, CI/CD, live verification. "local only" opts out. v4 stopped after local hosting.
+- **New `references/deployment.md`:**
+  - HF-first decision table with AWS escalation criteria;
+  - HF facts (cpu-basic Docker/Gradio = 402 PRO only; Gradio on ZeroGPU is free; no `@spaces.GPU` needed);
+  - one core with two front-ends (FastAPI/Docker and Gradio);
+  - public-demo hardening;
+  - secrets handling per platform;
+  - EC2 recipe (free-tier type, IMDSv2, 80/443 only, SSM instead of SSH, Parameter Store, Caddy + sslip.io HTTPS, boot-time redeploy);
+  - GitHub CI/CD with OIDC, including the immutable-subject fix;
+  - live verification checklist.
+- **New `templates/`:** generic `deploy_space.py`, `aws_ec2.sh`, `user-data.sh`, `deploy.sh`, `ci.yml` and `guard.py`.
+- **Intake:** lists existing key names and signed-in CLI accounts (and flags account mismatches); asks once for deployment and public-exposure approval.
+- **Providers:** choose ones whose keys already exist (Groq first). Check the provider's deprecation page before picking a model.
+- **Procedure:** verify volatile facts live with side-effect-free probes, and test the owner's claims instead of arguing. Exercise the running app with real inputs (live bugs escaped the unit tests). Add a regression test per live bug.
+- **Windows host section:**
+  - cp1252 default encoding (always use `encoding="utf-8"`);
+  - `MSYS_NO_PATHCONV=1`; `cygpath -m` for `aws.exe file://`;
+  - `trap ... EXIT` for secret temp files;
+  - LF via `.gitattributes`;
+  - CLIs and user env vars missing from the session PATH/env (check install dirs and the registry).
+- **Guardrails:** deletions always confirmed and verified; secrets passed by stdin or mode-600 temp files; staged-diff secret scan before commits.
+- **Completion gate:** requires a live request answered, CI green on a real push, and teardown commands.
+- **Report format:** gains a **Live** section (URLs, permanence, CI status) and stop/destroy commands.
+- **Preferences:** credential file via `SECRET_PATH_API_KEYS_AGENT`; LLM provider order; deployment block (primary HF ZeroGPU, escalate to AWS EC2 in ap-southeast-2, public, approve once at intake).
+- **New command:** `DEPLOY <project>`.
+
+## v4 (2026-12-16): omni-agency skill
+- Narrowed the skill description so it triggers on end-to-end build requests only, not on every question.
+- Added Step 0: a single consolidated intake message (credentials, sign-ins, foreseeable approvals, at most two decisions with defaults), so the owner is asked once.
+- Added complexity tiers S / M / L that set roles, ledger use and checkpoints; tier L checks in once after the architecture choice.
+- L-tier architecture decisions must compare at least two options with sources.
+- Added a fixed final report format (result, location, how to run, tests, decisions, owner actions, sources).
+- Added host limits for the Claude app cloud workspace (network allowlist, no GPU, servers stop after the reply) and for Claude Code.
+- Guardrail: never type passwords or API keys into web forms; use the host's secure sign-in.
+- Preferences: stack scales with tier; credential file is the project `.env` or an owner-named path; no searching other folders for secrets.
+- Removed CREATE DEPARTMENT and IMPROVE PROFILE commands; kept EXECUTE, RECRUIT, CREATE PROFILE, AUDIT.
+
+## v3 (2026-12-16): omni-agency skill
+- Autonomous execution contract, environment preflight, approval gates, department catalog, profile template.

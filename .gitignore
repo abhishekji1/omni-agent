@@ -1,0 +1,10 @@
+.env
+.env.*
+*.pem
+__pycache__/
+*.pyc
+.omni/
+ACCESS.md
+*.zip
+.DS_Store
+Thumbs.db

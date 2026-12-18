@@ -1,0 +1,50 @@
+name: validate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    env:
+      SKILL: plugins/omni-agent/skills/omni-agent
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Manifests parse and versions agree
+        run: |
+          python - <<'EOF'
+          import json, re, pathlib
+          mkt = json.loads(pathlib.Path(".claude-plugin/marketplace.json").read_text())
+          plugin = json.loads(pathlib.Path("plugins/omni-agent/.claude-plugin/plugin.json").read_text())
+          assert mkt["plugins"][0]["name"] == plugin["name"], "marketplace and plugin names differ"
+          top = re.search(r"^# v(\S+)", pathlib.Path("plugins/omni-agent/skills/omni-agent/CHANGELOG-v6.md").read_text(), re.M).group(1)
+          assert top == plugin["version"], f"plugin.json {plugin['version']} != CHANGELOG-v6.md {top}"
+          print("plugin", plugin["name"], plugin["version"], "OK")
+          EOF
+
+      - name: SKILL.md has front matter
+        run: head -1 "$SKILL/SKILL.md" | grep -qx -- '---'
+
+      - name: Python compiles
+        run: python -m py_compile $SKILL/runtime/*.py $SKILL/templates/app/*.py $SKILL/templates/hf/*.py $SKILL/templates/docs/*.py
+
+      - name: LLM router tests
+        run: python -m unittest discover -s "$SKILL/templates/app" -p 'test_*.py' -v
+
+      - name: Shell syntax
+        run: for f in $SKILL/templates/aws/*.sh; do bash -n "$f"; done
+
+      - name: Secret scan
+        run: |
+          if grep -rnEI '(gsk_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9_-]{20,}|hf_[A-Za-z0-9]{30,}|gh[pousr]_[A-Za-z0-9]{30,}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{30,}|-----BEGIN [A-Z ]*PRIVATE KEY)' --exclude-dir=.git .; then
+            echo "Possible secret found"; exit 1
+          fi
