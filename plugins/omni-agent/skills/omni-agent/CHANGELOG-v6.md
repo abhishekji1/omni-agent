@@ -1,3 +1,19 @@
+# v6.4.2 (2026-12-18)
+- Any number of keys per service. When the current account cannot take a resource for any reason (full slots, used-up quota, limit or payment error, invalid or revoked key, suspended account), OmniAgent places it on the next numbered key with room: planned at intake, and automatically mid-run with a log of key tried, reason and key used. All keys full stops only that step.
+- One account owns each whole resource (creation, secrets, CI token); training moves accounts only at a checkpoint.
+- Exception kept: inference API rate limits and token quotas are handled by backoff, caching or another provider, never by cycling same-provider keys.
+- Preflight warns when two keys share a number and when numbering has gaps.
+
+# v6.4.1 (2026-12-18)
+- Key 2 of each family is recorded as a teammate's account used with consent (`secondary_keys_owner`). When key 1's account is full, placing the new resource on key 2 is the stated intake default instead of a question; the resource, its secrets and its CI token all come from key 2's account. Rate limits are still never handled by cycling keys.
+
+# v6.4.0 (2026-12-18)
+- Blueprint auto-detection: every build runs `runtime/preflight.py` first. A blueprint named in the request, the `OMNI_BLUEPRINT_DIR` variable, or a `blueprint/` folder in the project switches the run to "blueprint + query"; otherwise it goes with the request alone and never asks for a blueprint.
+- New `references/blueprint-intake.md`: how to read every blueprint file type, REQUIREMENTS.md with sources and acceptance tests, precedence (request, blueprint, preferences, defaults), conflicts and infeasible MUSTs raised at intake, Blueprint coverage in the final report.
+- Preflight resolves `SECRET_PATH_API_KEYS_AGENT` (process env, then Windows registry, quotes stripped, folder value means its `.env`), lists key names only grouped into numbered families, flags empty, duplicate and misspelled keys. No key file means an offline-first build with the needed key names listed at intake.
+- Occupied resources: per-key read-only capacity check at intake (ZeroGPU Space slots, running Kaggle sessions). If key 1 is full, the placement choice goes into the single intake message instead of stopping mid-run; the choice is recorded in `ACCESS.md`. Rate limits use backoff, caching or another provider, never same-provider key cycling.
+- New PREFLIGHT command. Completion gate checks blueprint MUSTs.
+
 # v6.3.0 (2026-12-18)
 - Numbered key families: `NAME_1`, `NAME_2` (unsuffixed = 1) are treated as separate accounts of one service; intake shows a key-to-account table and flags misspelled or duplicate keys.
 - Keys are mapped to the variable each tool expects only at use time; the owner's key file is never rewritten.

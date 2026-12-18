@@ -22,10 +22,27 @@ credential_file: env:SECRET_PATH_API_KEYS_AGENT
 credential_fallback: project_root_dotenv
 credential_services: [groq, huggingface, kaggle]
 additional_credentials: request_if_required
-# Numbered keys (NAME_1, NAME_2) are separate accounts of one service. Key 1 by default; fall back to the
-# next key only when a key is invalid, expired or lacks permission. Plan limits and quotas: ask the owner.
+# Numbered keys (NAME_1 ... NAME_n) are separate accounts of one service, tried in number order.
 key_families: numbered_suffix
-alternate_key_fallback: invalid_or_insufficient_permission_only
+key_order: numeric
+# Key 2 and higher of each family belong to team members' accounts, used with their agreement.
+# Keep this true: if a member withdraws, remove their keys or set this to unknown.
+secondary_keys_owner: teammate_with_consent
+# When the current account cannot take a resource for any reason (full slots, used-up quota,
+# limit or payment error, invalid key), place it on the next key with room. Checked at intake and mid-run.
+when_key_full: next_available_key
+occupied_resource_check: at_intake_and_on_failure
+# Exception: inference API rate limits and token quotas never rotate keys of the same provider.
+rate_limit_policy: backoff_cache_or_other_provider
+
+# --- Blueprint ----------------------------------------------------------------
+# Auto-detected every build by runtime/preflight.py. First match wins:
+# a path named in the request, the OMNI_BLUEPRINT_DIR user env var, then these folders in the project.
+blueprint_discovery: auto
+blueprint_dirs: [blueprint, blueprints, docs/blueprint, docs/blueprints, .omni/blueprint]
+blueprint_missing: proceed_with_request_only  # never ask for a blueprint
+blueprint_git: ignore_by_default              # owner can opt in to committing it
+precedence: [request, blueprint, preferences, plugin_defaults]
 github_auth: gh_cli          # verify with `gh auth status`
 aws_auth: aws_cli_login      # verify with `aws sts get-caller-identity`
 

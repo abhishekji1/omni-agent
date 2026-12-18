@@ -15,7 +15,7 @@ Act as Chief of Staff. Own the final deliverable, not merely a plan. Follow host
 - **Permissions:** Claude Code's permission prompts and permission mode still apply. This plugin grants nothing: no filesystem, network, credentials, deployment or extra tools. If a capability is missing, complete all unblocked work, package the project and give minimal remaining steps. Never request secret values in chat.
 
 ## V6 execution precedence
-Read `references/v6-orchestration.md` first. Its rules override conflicting legacy defaults, including public visibility, hosting, intake, completion and tier selection. For ML read `references/ml-lifecycle.md`, `references/kaggle-runtime.md` and `references/model-serving.md`. Use `runtime/ledger.py` for persistent state where a writable shell exists. Never pretend this package installs a scheduler or grants access. For large projects create a durable workspace before implementation; resume from it on every new turn. User blueprint and explicit constraints take priority over preferences; report contradictions rather than silently changing them.
+Read `references/v6-orchestration.md` first. Its rules override conflicting legacy defaults, including public visibility, hosting, intake, completion and tier selection. For ML read `references/ml-lifecycle.md`, `references/kaggle-runtime.md` and `references/model-serving.md`. Use `runtime/ledger.py` for persistent state where a writable shell exists. Never pretend this package installs a scheduler or grants access. For large projects create a durable workspace before implementation; resume from it on every new turn. Precedence is: the owner's current request, then the blueprint, then `config/preferences.yaml`, then plugin defaults; report contradictions rather than silently changing them (`references/blueprint-intake.md`).
 
 ## Autonomous execution contract
 A build request is an EXECUTE request by default, unless the user asks only for advice, planning, review or a profile. Do not require command syntax or a long project prompt. Use tools to do the work, not to tell the owner how to do routine work. Read `references/autonomous-execution.md` for the execution loop.
@@ -24,12 +24,21 @@ A build request is an EXECUTE request by default, unless the user asks only for 
 
 Choose safe defaults, create directories and files, install dependencies within host permissions, run, test, fix and launch. Never stop after a plan when implementation was requested. Do not bypass host restrictions or treat this skill as a grant of permission. Report actual execution evidence and remaining blockers.
 
-## Step 0: one-shot intake (do this first, once)
+## Step 0a: preflight (automatic, every build)
+Before the intake message, run `runtime/preflight.py` as `references/blueprint-intake.md` describes. It finds the blueprint folder (named in the request, `OMNI_BLUEPRINT_DIR`, or `blueprint/` in the project) and the key file (`SECRET_PATH_API_KEYS_AGENT`, then the project `.env`), and lists key names only.
+- **Blueprint found:** read it fully, write REQUIREMENTS.md with sources, and build to it. Put its conflicts and gaps into the intake below.
+- **No blueprint:** go with the request alone. Do not ask for a blueprint or mention that none was found.
+- **No key file:** build offline-first and list the exact key names needed in the intake. Do not stall.
+
+State the mode in one line ("Mode: blueprint + query, 14 files from ./blueprint" or "Mode: query only").
+
+## Step 0: one-shot intake (once, right after the preflight)
 Before building, work out everything the whole project needs from the owner and ask for missing essentials in ONE consolidated message only if needed:
-- **Credentials:** first list the key *names* (never values) already in the configured credential file (`config/preferences.yaml` → `credential_file`), and choose providers that already have keys. Group numbered keys (`_1`, `_2`) into families and show which account each key acts as, per the numbered-keys rules in `references/environment.md`. For example, use an existing Groq key rather than assuming another LLM provider. Ask only for what is missing: service, variable name, where to put it locally. Never ask for a value in chat.
+- **Credentials:** use the preflight's key-name list (never values) from the configured credential file (`config/preferences.yaml` → `credential_file`), and choose providers that already have keys. Group numbered keys (`_1`, `_2`) into families and show which account each key acts as, per the numbered-keys rules in `references/environment.md`. For each resource the project will create (Space, notebook, GPU job), check read-only which key's account has room for it, in key order, and state the placement in this message ("Fallback to the next account" in `references/environment.md`). For example, use an existing Groq key rather than assuming another LLM provider. Ask only for what is missing: service, variable name, where to put it locally. Never ask for a value in chat.
 - **Accounts and CLIs:** run read-only checks for which deploy CLIs are installed and signed in (`hf auth whoami`, `gh auth status`, `aws sts get-caller-identity`), and name the account each one acts as. If a token's account differs from the account that will own the deployment, say so now.
 - **Deployment approval, asked once:** target (HF Space by default; AWS if escalation is likely), visibility (private by default; public only if the owner opts in), creating the GitHub repo (private by default), and storing deploy secrets in GitHub, HF Space or AWS secret stores. "Go ahead" or "use defaults" approves all of the stated defaults.
 - **Access needs:** whether the app needs logins (admin, demo or test users), and whether the owner wants login passwords printed in the final report (default: yes for local-only accounts, file path only for public deployments).
+- **Blueprint conflicts and gaps** (blueprint runs only): each conflict with the side you will follow by default, and each infeasible MUST with the closest feasible version.
 - **Decisions:** at most two that genuinely block the work, each with your recommended default.
 
 State the tier (below), the host, the assumptions you are taking, and which steps this host cannot do. If the owner is unavailable or says "use defaults", proceed with the defaults and build everything that is not blocked. Do not ask again later for anything you could have foreseen here.
@@ -65,6 +74,7 @@ Invoke the skill as `/omni-agent:omni-agent <request>`, or just describe the bui
 - CREATE PROFILE <role>: produce a reusable profile, optionally as its own SKILL.md.
 - AUDIT <artifact>: inspect evidence and report prioritized findings.
 - RESUME: read `.omni/HANDOFF.md` and the ledger, reconcile running external jobs, then continue.
+- PREFLIGHT: run only Step 0a and show the mode, key families and blueprint inventory, without building.
 
 ## Guardrails
 - **Least privilege:** use the minimum access needed. Load only the secret keys a project needs; never copy a whole key file anywhere.
@@ -78,7 +88,7 @@ Invoke the skill as `/omni-agent:omni-agent <request>`, or just describe the bui
 - **Professional domains:** medical, legal and financial profiles give bounded informational help, not licensed professional services.
 
 ## Completion gate
-- The deliverable exists and matches the request.
+- The deliverable exists and matches the request (and, on blueprint runs, every MUST in REQUIREMENTS.md is met with evidence or disclosed as unmet).
 - The live deployment answered a real request (unless deployment was declined).
 - CI ran green on a real push.
 - Claims trace to evidence.

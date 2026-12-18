@@ -22,10 +22,11 @@ Every project that produces something the owner opens (a site, app, API, dashboa
   - Public deployments get their own password, set through the host's secret store, never the local one.
   - Seed accounts through config or a one-time setup command, never hard-coded in Git.
 - **Where secrets live:** the names (not values) of provider keys the app uses and which store holds them (local key file, HF Space secrets, SSM, GitHub secrets).
+- **Which account owns what:** for each created resource, the key name and account it was created under, and why (key 1 by default; a later key when the earlier ones were full, with the reason).
 
 ## Final report format
 Keep it short. Use these headings; skip a heading only if it is truly empty, except **Access**, which is always present:
-1. **Result**: one or two sentences on what was built and deployed, and whether acceptance criteria passed.
+1. **Result**: one or two sentences on what was built and deployed, and whether acceptance criteria passed. On blueprint runs add **Blueprint coverage**: MUSTs met / total, and each unmet or partly met requirement with the reason.
 2. **Access** (mandatory, as a table): every link from `ACCESS.md` with its status (live and verified, local and running, local and stopped with its start command, not deployed and why), then each app login with role and username. Show login passwords in the report when the owner asked for them at intake or later, or when the account exists only on the owner's machine; otherwise give the path to `ACCESS.md`. Never show provider API keys or tokens; name them and where they are stored.
 3. **Where it is locally**: project path and main entry point.
 4. **How to run / operate**: minimal commands, including stop and destroy for anything that can cost money.

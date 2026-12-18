@@ -6,6 +6,6 @@ Install: `claude plugin marketplace add ./omni-agent-marketplace` then `claude p
 
 Use: `/omni-agent:omni-agent <your request>`, or describe an end-to-end build in plain language.
 
-Setup: put API keys in the dotenv file named by the `SECRET_PATH_API_KEYS_AGENT` user environment variable (or a project `.env`). Sign in to `gh`, `hf` and `aws` CLIs if you want deployment. Nothing is deployed, published or paid for without your approval at intake.
+Setup: put API keys in the dotenv file named by the `SECRET_PATH_API_KEYS_AGENT` user environment variable (or a project `.env`). To build from a spec, put its files in a `blueprint/` folder inside the project (or name the folder in the request); OmniAgent picks it up automatically and builds to it, and without one it works from the request alone. Sign in to `gh`, `hf` and `aws` CLIs if you want deployment. Nothing is deployed, published or paid for without your approval at intake.
 
 Details: `skills/omni-agent/SKILL.md`.
