@@ -23,8 +23,6 @@ claude plugin install omni-agent@abhi-omni
 
 To try it without installing: `claude --plugin-dir ./omni-agent/plugins/omni-agent`
 
-While the repository is private, only accounts with access can add the marketplace. Claude Code uses your existing git credentials (for example `gh auth login`).
-
 ## Use
 
 ```
