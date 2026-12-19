@@ -1,0 +1,27 @@
+{
+  "base_url": "http://127.0.0.1:7860",
+  "headers": {},
+  "ping": {
+    "count": 20,
+    "endpoints": [
+      {"name": "Health", "method": "GET", "path": "/api/health"},
+      {"name": "Home page", "method": "GET", "path": "/"},
+      {"name": "<Main feature> (calls the LLM)", "method": "POST", "path": "/api/<endpoint>",
+       "json": {"<field>": "<realistic value>"}, "count": 3, "llm": true}
+    ]
+  },
+  "load": {
+    "endpoint": {"name": "Health", "method": "GET", "path": "/api/health"},
+    "concurrency": [1, 5, 10, 25, 50],
+    "step_seconds": 15,
+    "p95_target_ms": 1000,
+    "max_error_rate": 0.01,
+    "live_max_concurrency": 20
+  },
+  "sleep": {"hf_space": "<owner>/<space-name>", "token_env": "HF_TOKEN"},
+  "llm_bench": {"router": "app/llm_router.py", "calls": 3, "max_tokens": 64},
+  "metrics_files": [
+    {"name": "<Model name>", "path": "reports/<eval_test>.json", "split": "<test split, size, dataset version>"}
+  ],
+  "process": {"pid_file": "data/app.pid"}
+}

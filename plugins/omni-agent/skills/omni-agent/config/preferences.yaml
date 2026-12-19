@@ -42,10 +42,14 @@ documentation_page_size: A4
 # Documentations/ at the project root: PDFs only, built at the end of every run (success, partial or failed).
 documentations_pack: pdf                  # templates/docs/build_pdf.py (reportlab), sources in docs/pdf-source/
 documentations_dir: Documentations
-documentations_on_success: [project_blueprint, resources_and_quotas, user_manual_and_sample_tests]
+documentations_on_success: [project_blueprint, resources_and_quotas, user_manual_and_sample_tests, performance_metrics]
 documentations_on_failure: [project_failure_report, project_blueprint]
 blueprint_when_missing: write_own         # docs/pdf-source/BLUEPRINT.md, draft after intake, final as built
 samples: captured_from_running_app        # scripts/capture_samples.py, local then live; never typed by hand
+performance: measured                     # scripts/measure_performance.py: pings, load, sleep, LLM speed, model metrics
+load_test_live: light_capped              # max 20 concurrent users, 20 s per step, approved at intake; never LLM endpoints
+load_test_p95_target_ms: 1000
+load_test_max_error_rate: 0.01
 
 # --- Blueprint ----------------------------------------------------------------
 # Auto-detected every build by runtime/preflight.py. First match wins:

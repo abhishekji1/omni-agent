@@ -238,7 +238,7 @@ def expand_includes(text: str, src_dir: Path, depth: int = 0) -> str:
             return f"> [!WARNING]\n> Missing include: {rel}\n"
         inc = path.read_text(encoding="utf-8")
         _, inc = front_matter(inc)
-        return expand_includes(inc, path.parent, depth + 1)
+        return "\n\n" + expand_includes(inc, path.parent, depth + 1) + "\n\n"   # never runs into a paragraph
     text = re.sub(r"(?m)^\s*<!--\s*include:\s*(.+?)\s*-->\s*$", repl, text)
     return re.sub(r"(?s)<!--.*?-->", "", text)
 

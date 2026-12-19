@@ -214,6 +214,22 @@ class Routing(unittest.TestCase):
 class RealHTTP(unittest.TestCase):
     """Runs the real urllib transport against a local OpenAI-compatible server."""
 
+    def test_probe_times_one_entry_without_cooling(self):
+        router, fake, _ = make()
+        fake.script["api.groq.com"] = [err(429, {"error": {"message": "Rate limit reached. Please try again in 20s"}},
+                                           {"retry-after": "20"})]
+        r1 = router.probe(1)
+        self.assertFalse(r1["ok"])
+        self.assertEqual(r1["status"], 429)
+        self.assertEqual(router.status()["active"]["priority"], 1)      # benchmark did not cool priority 1
+        r2 = router.probe(2, max_tokens=10)
+        self.assertTrue(r2["ok"])
+        self.assertEqual((r2["provider"], r2["usage"]["total_tokens"]), ("OpenAI", 3))
+        self.assertEqual([c[0] for c in fake.calls], ["api.groq.com", "api.openai.com"])   # no fallback calls
+        self.assertNotIn("sk-test2", json.dumps(r2))
+        with self.assertRaises(KeyError):
+            router.probe(9)
+
     def test_urllib_path_429_then_fallback(self):
         import http.server
         import threading

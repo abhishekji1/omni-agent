@@ -11,7 +11,7 @@ Adapted from the TXT RAG reference run (2026-12). Copy them into the project and
 | `ci/ci.yml` | `.github/workflows/ci.yml` | Test, then deploy to HF (`HF_TOKEN` + `HF_SPACE`) and EC2 (OIDC + SSM) on pushes to main |
 | `app/guard.py` | `app/guard.py` | Per-IP rate limits, a daily LLM budget, an optional access code |
 | `app/llm_router.py` | `app/llm_router.py` | LLM priority list from `LLM_<n>_<Name>_API_KEY`: live model lists, fallback on limits, back to #1 after the reset, `/api/llm/status` |
-| `app/test_llm_router.py` | `tests/test_llm_router.py` | 18 offline tests for the router (fake providers and clock, one local HTTP server) |
+| `app/test_llm_router.py` | `tests/test_llm_router.py` | 19 offline tests for the router (fake providers and clock, one local HTTP server) |
 | `app/llm_status.js` | `app/static/llm_status.js` | Calls `/api/llm/status` on every page load and shows the answering model |
 | `docs/DOCUMENTATION.template.md` | `docs/DOCUMENTATION.md` | Section layout for the project documentation |
 | `docs/build_docx.py` | `scripts/build_docx.py` | Builds the Word file from `docs/DOCUMENTATION.md` (python-docx), with a secret scan |
@@ -22,6 +22,9 @@ Adapted from the TXT RAG reference run (2026-12). Copy them into the project and
 | `docs/pdf/USER_MANUAL.template.md` | `docs/pdf-source/USER_MANUAL.md` | User Manual and Sample Tests: features, steps, captured samples, messages, FAQ |
 | `docs/pdf/FAILURE_REPORT.template.md` | `docs/pdf-source/FAILURE_REPORT.md` | Project Failure Report for failed or partial runs |
 | `docs/pdf/samples.template.json` | `docs/pdf-source/samples.json` | Sample cases for `capture_samples.py` |
+| `docs/measure_performance.py` | `scripts/measure_performance.py` | Pings (p50/p95/p99), stepped load test, HF Space sleep time and wake-up, LLM provider speed via `probe()`, model metrics from evaluation files |
+| `docs/pdf/PERFORMANCE.template.md` | `docs/pdf-source/PERFORMANCE.md` | Performance Metrics: headline numbers, response times, load capacity, sleep and cold start, models, resources |
+| `docs/pdf/performance.template.json` | `docs/pdf-source/performance.json` | Configuration for `measure_performance.py` |
 
 ## What the project needs
 - **Docker:** a `Dockerfile` that listens on `APP_PORT` (default 7860), with a health endpoint, `/api/health` by default (set `HEALTH_PATH=/` for a Gradio-only app).

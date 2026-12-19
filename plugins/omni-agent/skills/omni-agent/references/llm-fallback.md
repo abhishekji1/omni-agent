@@ -48,3 +48,4 @@ Paid providers (OpenAI, a Cloudflare paid plan) can bill when lower-cost options
 - Offline tests pass (`python tests/test_llm_router.py`).
 - `python app/llm_router.py` prints the priority list with each provider's state and next model; `--ping` sends one short live request and shows who answered and any fallbacks. Run it once locally and once against the deployment's environment when keys exist.
 - Record in the report which provider answered the live check, and any provider that was skipped and why.
+- For the Performance Metrics PDF, `router.probe(priority)` times one call to one entry (no fallback, cooldowns untouched); `scripts/measure_performance.py` uses it to measure every provider in the list.

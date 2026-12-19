@@ -426,6 +426,40 @@ class LLMRouter:
             times = [c["until"] for c in self._cool.values() if c["until"] > now]
             return min(times) if times else None
 
+    # ---- benchmarking: one call to one provider and model, no fallback, cooldowns untouched ----------------
+    def probe(self, priority: int, model: Optional[str] = None, messages: Optional[list] = None,
+              max_tokens: int = 32) -> dict:
+        """Time one request to the entry with this priority (for performance reports, not for serving users).
+        Returns {"priority", "provider", "model", "ok", "status", "seconds", "usage", "error"}; never raises on
+        provider errors and never changes cooldowns, so a benchmark cannot push the live app onto a fallback."""
+        self.refresh_models()
+        e = next((x for x in self.entries if x.priority == priority), None)
+        if e is None:
+            raise KeyError(f"no LLM_{priority}_* entry")
+        model = model or next(iter(e.model_order()), None)
+        out = {"priority": priority, "provider": e.name, "model": model, "ok": False, "status": None,
+               "seconds": 0.0, "usage": None, "error": None}
+        if e.problem or not model:
+            out["error"] = e.problem or "no model available"
+            return out
+        msgs = messages or [{"role": "user", "content": "Reply with the single word: ok"}]
+        t0 = time.perf_counter()
+        try:
+            status, _headers, body = self._post_chat(e, model, msgs, {"max_tokens": max_tokens})
+        except TransportError as ex:
+            out.update(seconds=round(time.perf_counter() - t0, 3), error=f"unreachable ({ex})")
+            return out
+        out.update(status=status, seconds=round(time.perf_counter() - t0, 3))
+        if status != 200:
+            out["error"] = f"HTTP {status}"
+            return out
+        try:
+            out["usage"] = json.loads(body.decode("utf-8")).get("usage")
+            out["ok"] = True
+        except ValueError:
+            out["error"] = "unreadable reply"
+        return out
+
     # ---- status (call on every page load) -----------------------------------------------------------
     def status(self) -> dict:
         self.refresh_models()

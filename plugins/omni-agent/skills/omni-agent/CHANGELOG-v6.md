@@ -1,3 +1,16 @@
+# v6.7.0 (2026-12-20)
+- New **Performance Metrics** PDF in every project's `Documentations/` pack (`04_<Title>_Performance_Metrics.pdf`), built on every run that completes or deploys:
+  - headline numbers (local and live) with a plain-language summary;
+  - response times per endpoint: first request, p50, p95, p99, max;
+  - load handling capacity: stepped concurrent users with requests per second, latency percentiles, error rate and 429s, the sustained level and the first failing step, plus CPU and memory of the app during the test;
+  - sleep and cold start: Hugging Face Space stage, hardware and sleep time from the runtime API, wake-up time when the Space is found asleep, and every environment's availability;
+  - LLM providers: latency and output tokens per second of every entry in the priority list;
+  - model quality from the project's evaluation files (with split and dataset), inference speed and size;
+  - findings, recommendations and the commands to measure again.
+- New `templates/docs/measure_performance.py` (standard library, psutil optional) with `pdf/PERFORMANCE.template.md` and `pdf/performance.template.json`. Safety caps: live load tests need `--allow-live-load` and intake approval, at most 20 users and 20 s per step; LLM endpoints are never load tested; benchmark calls are capped at 5 per provider; `$env:` header values are never written out.
+- `llm_router.py` gains `probe(priority)`: one timed call to one entry, no fallback, cooldowns untouched (19 offline tests).
+- Preflight lists `PERFORMANCE.md` in the pack. `build_pdf.py` keeps included fragments in their own paragraphs. CI measures a local test server and builds all five PDFs.
+
 # v6.6.0 (2026-12-19)
 - Every project gets a top-level `Documentations/` folder holding PDFs only, built at the end of every run that completes, deploys or fails, including later update runs (`references/documentations-pack.md`):
   - **Project Blueprint**: goals, acceptance criteria, architecture, and for each model and tool its resources, licence, hardware, why it was chosen, alternatives rejected, how it works, and a `[!LAYMAN]` plain-language example;

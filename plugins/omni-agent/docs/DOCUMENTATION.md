@@ -1,15 +1,15 @@
 ---
 title: OmniAgent
 subtitle: Claude Code plugin for end-to-end build, ML and deployment work from one request
-version: 6.6.0
-date: 2026-12-19
+version: 6.7.0
+date: 2026-12-20
 author: K. Abhishek
 ---
 
 # 1. Overview
 OmniAgent is a Claude Code plugin. You describe a software, data or ML project in one message, and it plans, builds, tests, runs, deploys and documents it. It asks for everything it needs in one intake message, picks a size tier, runs specialist roles as Claude Code subagents with a separate reviewer, and deploys to Hugging Face Spaces or AWS EC2 with GitHub Actions CI/CD.
 
-Version 6.6.0 adds a `Documentations/` folder of PDFs to every project: a Project Blueprint (written by OmniAgent when you give none), a Resources and Quotas list, a User Manual with real sample inputs and outputs, and a Failure Report when a run fails. Version 6.5.0 added the LLM priority list with automatic fallback and the Word documentation that is rebuilt after every change.
+Version 6.7.0 adds a Performance Metrics PDF to that folder: response times, load capacity, sleep and cold start, LLM provider speed and model scores, all measured. Version 6.6.0 added the `Documentations/` folder of PDFs to every project: a Project Blueprint (written by OmniAgent when you give none), a Resources and Quotas list, a User Manual with real sample inputs and outputs, and a Failure Report when a run fails. Version 6.5.0 added the LLM priority list with automatic fallback and the Word documentation that is rebuilt after every change.
 
 **Status:** the plugin's scripts are tested offline in a cloud workspace (section 15). The LLM router and the Word generator have not yet run against live provider accounts or on the owner's Windows PC.
 
@@ -25,6 +25,7 @@ Version 6.6.0 adds a `Documentations/` folder of PDFs to every project: a Projec
 | 6.4.2 | 2026-12-18 | Any number of accounts, next account with room on any limit | 8 |
 | 6.5.0 | 2026-12-18 | LLM priority list and router, Word documentation for every project, LLM_* secret patterns | 1, 6, 9, 10, 11, 12, 13, 15, 16 |
 | 6.6.0 | 2026-12-19 | Documentations/ PDF pack: blueprint (own one when none is given), resources and quotas, user manual with captured samples, failure report | 1, 3, 4, 7, 10, 12, 13, 15, 16 |
+| 6.7.0 | 2026-12-20 | Performance Metrics PDF, measure_performance.py, router probe() | 1, 4, 10, 13, 15, 16 |
 
 # 3. What OmniAgent does
 A build request is carried out end to end unless you say otherwise: blueprint, build, test, run locally, deploy, wire CI/CD, check the live deployment, write the Word documentation, build the PDF pack in `Documentations/`, report. Saying "local only" stops after the local run.
@@ -45,13 +46,13 @@ A build request is carried out end to end unless you say otherwise: blueprint, b
 5. **Review.** A separate reviewer subagent checks against the acceptance criteria.
 6. **Deploy.** Private Hugging Face Space first, AWS EC2 when the app needs more, GitHub repo and CI proven with one real push.
 7. **Document.** `docs/DOCUMENTATION.md` is written and the Word file is built.
-8. **PDF pack.** Samples are captured from the running app, and the Project Blueprint, Resources and Quotas and User Manual PDFs are built into `Documentations/`. A failed or partial run gets the Failure Report.
+8. **PDF pack.** Samples and performance are measured on the running app, and the Project Blueprint, Resources and Quotas, User Manual and Performance Metrics PDFs are built into `Documentations/`. A failed or partial run gets the Failure Report.
 9. **Report.** Result, Access table, location, run and teardown commands, tests, decisions, blockers, sources.
 
 ## 4.1 Package layout
 ```
 omni-agent/
-  .claude-plugin/plugin.json      plugin manifest (6.6.0)
+  .claude-plugin/plugin.json      plugin manifest (6.7.0)
   docs/                           this documentation
   skills/omni-agent/
     SKILL.md                      what Claude follows
@@ -60,7 +61,7 @@ omni-agent/
     runtime/preflight.py          blueprint and key discovery
     runtime/ledger.py             experiment ledger (L, XL)
     templates/app/                guard, LLM router, tests, JS
-    templates/docs/               doc templates, Word and PDF builders, sample capture
+    templates/docs/               doc templates, Word and PDF builders, sample capture, performance measurement
     templates/hf, aws, ci/        deploy scripts, CI workflow
 ```
 
@@ -142,6 +143,7 @@ Every project also gets a top-level `Documentations/` folder that holds PDFs onl
 | Project Blueprint | Goals, architecture, and for each model and tool: resources, licence, hardware, why chosen, alternatives, how it works, and a plain-language example | Every run; drafted after intake when you gave no blueprint |
 | Resources and Quotas | What is used for which component, every LLM, hosting, CI and library with its limit, reset, current use, cost and source date; teardown commands | Success or partial |
 | User Manual and Sample Tests | Every feature with steps, real inputs and outputs captured by `capture_samples.py` from the local and live app, messages, limits, FAQ | Success or partial |
+| Performance Metrics | Headline numbers; pings (first, p50, p95, p99, max) per endpoint; stepped load test with the sustained users, requests per second and first failing step, CPU and memory; Space sleep time and wake-up; LLM latency and tokens per second per provider; model scores with split; recommendations | Success or partial |
 | Project Failure Report | Phase that failed, error excerpt, root cause, attempts, what works, resources left running and their cost, what is needed, how to resume | Failed or partial; set to resolved when a later run succeeds |
 
 # 11. Deployment and CI/CD
@@ -183,6 +185,7 @@ Selected keys from `config/preferences.yaml`:
 | `blueprint_when_missing` | `write_own` | Writes `docs/pdf-source/BLUEPRINT.md` itself |
 | `documentations_dir` | `Documentations` | PDF pack folder, PDFs only |
 | `samples` | `captured_from_running_app` | User-manual samples are real responses |
+| `load_test_live` | `light_capped` | Live load test at most 20 users, 20 s per step, approved at intake |
 | `deployment.visibility` | `private` | Public only on request |
 
 # 14. Safety rules
@@ -196,7 +199,7 @@ Selected keys from `config/preferences.yaml`:
 # 15. Testing status
 | Item | Test | Result (2026-12-18) |
 |---|---|---|
-| `llm_router.py` | 18 offline tests: order, daily limit then return to option 1, Cloudflare 00:00 UTC reset, OpenAI quota, no same-provider key cycling, rejected key, gone model, network error, all failing, state file, no key leaks, real local HTTP server | All passed |
+| `llm_router.py` | 19 offline tests (2026-12-20, adds `probe()`): order, daily limit then return to option 1, Cloudflare 00:00 UTC reset, OpenAI quota, no same-provider key cycling, rejected key, gone model, network error, all failing, state file, no key leaks, real local HTTP server | All passed |
 | `/api/llm/status` route | FastAPI test client | Passed |
 | `llm_status.js` | Syntax check | Passed; not run in a browser |
 | `build_docx.py` | Template and sample builds, Word schema validation, PDF render, secret scan refusal | All passed |
@@ -205,6 +208,7 @@ Selected keys from `config/preferences.yaml`:
 | `build_pdf.py` (2026-12-19) | Four sources with tables, code, callouts, includes, an image and non-Latin symbols, built on Windows with Calibri; pages rendered and inspected; contents page and bookmarks; secret-scan refusal | Passed |
 | `capture_samples.py` (2026-12-19) | Five cases against a local HTTP server: GET, multipart upload, JSON, error case, CLI command | 5 of 5 passed |
 | `preflight.py` pack detection (2026-12-19) | Generated blueprint mode, open failure report warning | Passed |
+| `measure_performance.py` (2026-12-20) | Local test server: pings, 5-step load test to 50 users with psutil sampling, failing-step stop, LLM benchmark through `probe()` on an OpenAI-compatible fake, metrics file and missing file; live load refused without the flag; HF runtime API read on a public Space (sleep time, PAUSED stage) | Passed |
 | Live providers | Groq, OpenAI and Cloudflare calls | Not run: the cloud workspace cannot reach them |
 | Windows PC | Full run in Claude Code | Not run yet |
 
@@ -215,4 +219,5 @@ Selected keys from `config/preferences.yaml`:
 - Streaming responses are not in the router yet; it returns whole answers.
 - The local marketplace folder still holds 6.1.1; replace its plugin folder with this version to install through the marketplace.
 - Confirm or rename `KAGGEL_API_KEY_2`.
+- `measure_performance.py` has not yet timed a real Space waking from sleep or a live load test on a deployment; both get their first live run in the next deployed project.
 - `capture_samples.py` has not yet run against a real Gradio Space; its Gradio path follows the Gradio 5 and 4 HTTP API and gets its live test in the first project that uses it.

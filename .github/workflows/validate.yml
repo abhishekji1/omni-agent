@@ -46,14 +46,26 @@ jobs:
           T="$SKILL/templates/docs"
           W="$RUNNER_TEMP/pack"
           mkdir -p "$W/docs/pdf-source"
-          for f in BLUEPRINT RESOURCES USER_MANUAL FAILURE_REPORT; do cp "$T/pdf/$f.template.md" "$W/docs/pdf-source/$f.md"; done
+          for f in BLUEPRINT RESOURCES USER_MANUAL PERFORMANCE FAILURE_REPORT; do cp "$T/pdf/$f.template.md" "$W/docs/pdf-source/$f.md"; done
           cat > "$W/docs/pdf-source/samples.json" <<'EOF'
           {"cases": [{"id": "S1", "feature": "CLI", "command": ["python", "-c", "print('hello 1.0')"], "expect_contains": "1.0"}]}
           EOF
+          cat > "$W/docs/pdf-source/performance.json" <<'EOF'
+          {"base_url": "http://127.0.0.1:8099",
+           "ping": {"count": 10, "endpoints": [{"name": "Home", "path": "/"}]},
+           "load": {"endpoint": {"name": "Home", "path": "/"}, "concurrency": [1, 5], "step_seconds": 2, "p95_target_ms": 2000}}
+          EOF
           cd "$W"
+          python -m http.server 8099 --bind 127.0.0.1 > /dev/null 2>&1 &
+          sleep 2
           python "$GITHUB_WORKSPACE/$T/capture_samples.py" --base-url http://127.0.0.1:9 --environment local
+          python "$GITHUB_WORKSPACE/$T/measure_performance.py"
+          grep -q "Sustained:" docs/pdf-source/performance_local.md
+          python "$GITHUB_WORKSPACE/$T/measure_performance.py" --base-url https://example.invalid --only load | grep -q "Wrote"
+          grep -q "allow-live-load" docs/pdf-source/performance_live.md
+          kill %1
           python "$GITHUB_WORKSPACE/$T/build_pdf.py"
-          test "$(ls Documentations/*.pdf | wc -l)" -eq 4
+          test "$(ls Documentations/*.pdf | wc -l)" -eq 5
           ls -l Documentations
           printf -- '---\ndoc: Leak\ntitle: T\n---\nkey gsk_%s\n' "$(printf 'a%.0s' {1..24})" > docs/pdf-source/LEAK.md
           if python "$GITHUB_WORKSPACE/$T/build_pdf.py" --only LEAK.md; then echo "secret scan did not refuse"; exit 1; fi

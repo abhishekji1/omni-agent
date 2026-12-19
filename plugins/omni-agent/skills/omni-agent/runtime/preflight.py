@@ -24,7 +24,8 @@ BLUEPRINT_DIR_NAMES = ("blueprint", "blueprints", "docs/blueprint", "docs/bluepr
 GENERATED_BLUEPRINT = "docs/pdf-source/BLUEPRINT.md"
 DOCS_PACK_DIR = "Documentations"
 PACK_SOURCES = {"BLUEPRINT.md": "Project Blueprint", "RESOURCES.md": "Resources and Quotas",
-                "USER_MANUAL.md": "User Manual and Sample Tests", "FAILURE_REPORT.md": "Project Failure Report"}
+                "USER_MANUAL.md": "User Manual and Sample Tests", "PERFORMANCE.md": "Performance Metrics",
+                "FAILURE_REPORT.md": "Project Failure Report"}
 MAX_FILES = 500
 SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "__pycache__", ".ipynb_checkpoints"}
 
