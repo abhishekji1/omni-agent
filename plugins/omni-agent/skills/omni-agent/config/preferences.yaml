@@ -39,13 +39,20 @@ rate_limit_policy: backoff_cache_or_other_provider
 documentation: word_docx                 # docs/DOCUMENTATION.md -> docs/<Title>_Documentation.docx
 documentation_update: every_change       # same turn as the change: version bump, history row, rebuild
 documentation_page_size: A4
+# Documentations/ at the project root: PDFs only, built at the end of every run (success, partial or failed).
+documentations_pack: pdf                  # templates/docs/build_pdf.py (reportlab), sources in docs/pdf-source/
+documentations_dir: Documentations
+documentations_on_success: [project_blueprint, resources_and_quotas, user_manual_and_sample_tests]
+documentations_on_failure: [project_failure_report, project_blueprint]
+blueprint_when_missing: write_own         # docs/pdf-source/BLUEPRINT.md, draft after intake, final as built
+samples: captured_from_running_app        # scripts/capture_samples.py, local then live; never typed by hand
 
 # --- Blueprint ----------------------------------------------------------------
 # Auto-detected every build by runtime/preflight.py. First match wins:
 # a path named in the request, the OMNI_BLUEPRINT_DIR user env var, then these folders in the project.
 blueprint_discovery: auto
 blueprint_dirs: [blueprint, blueprints, docs/blueprint, docs/blueprints, .omni/blueprint]
-blueprint_missing: proceed_with_request_only  # never ask for a blueprint
+blueprint_missing: proceed_with_request_only  # never ask for a blueprint; OmniAgent writes its own
 blueprint_git: ignore_by_default              # owner can opt in to committing it
 precedence: [request, blueprint, preferences, plugin_defaults]
 github_auth: gh_cli          # verify with `gh auth status`

@@ -40,6 +40,27 @@ jobs:
       - name: LLM router tests
         run: python -m unittest discover -s "$SKILL/templates/app" -p 'test_*.py' -v
 
+      - name: PDF pack builds from the templates
+        run: |
+          pip install --quiet reportlab
+          T="$SKILL/templates/docs"
+          W="$RUNNER_TEMP/pack"
+          mkdir -p "$W/docs/pdf-source"
+          for f in BLUEPRINT RESOURCES USER_MANUAL FAILURE_REPORT; do cp "$T/pdf/$f.template.md" "$W/docs/pdf-source/$f.md"; done
+          cat > "$W/docs/pdf-source/samples.json" <<'EOF'
+          {"cases": [{"id": "S1", "feature": "CLI", "command": ["python", "-c", "print('hello 1.0')"], "expect_contains": "1.0"}]}
+          EOF
+          cd "$W"
+          python "$GITHUB_WORKSPACE/$T/capture_samples.py" --base-url http://127.0.0.1:9 --environment local
+          python "$GITHUB_WORKSPACE/$T/build_pdf.py"
+          test "$(ls Documentations/*.pdf | wc -l)" -eq 4
+          ls -l Documentations
+          printf -- '---\ndoc: Leak\ntitle: T\n---\nkey gsk_%s\n' "$(printf 'a%.0s' {1..24})" > docs/pdf-source/LEAK.md
+          if python "$GITHUB_WORKSPACE/$T/build_pdf.py" --only LEAK.md; then echo "secret scan did not refuse"; exit 1; fi
+
+      - name: Preflight runs
+        run: python "$SKILL/runtime/preflight.py" --project . --json > /dev/null
+
       - name: Shell syntax
         run: for f in $SKILL/templates/aws/*.sh; do bash -n "$f"; done
 

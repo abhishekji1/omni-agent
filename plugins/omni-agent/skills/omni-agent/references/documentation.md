@@ -1,6 +1,6 @@
 # Project documentation in Word (every project, every update)
 
-Every project OmniAgent builds gets a Word document that describes the whole project, and that document is brought up to date after every later change to the project.
+Every project OmniAgent builds gets a Word document that describes the whole project, and that document is brought up to date after every later change to the project. It is the developer documentation. The owner- and user-facing PDFs (Project Blueprint, Resources and Quotas, User Manual and Sample Tests, Failure Report) go in `Documentations/` as `references/documentations-pack.md` describes, and carry the same version as this document.
 
 ## Files
 - `docs/DOCUMENTATION.md`: the source of truth. Start it from `templates/docs/DOCUMENTATION.template.md`. Edit this file, never the .docx.
@@ -15,6 +15,7 @@ Every project OmniAgent builds gets a Word document that describes the whole pro
   3. Rewrite only the sections the change affects, so the document describes the project as it is now, not a diary. Remove anything that is no longer true.
   4. Rebuild: `python scripts/build_docx.py`. A build that fails the secret scan is a blocker: remove the value, never weaken the scan.
   5. Commit the .md and .docx with the code change.
+  6. At the end of the run, rebuild the `Documentations/` PDFs with the same version (`references/documentations-pack.md`).
 - **No change to the project, no update.** Answering a question about the project does not touch the document.
 
 ## Content rules

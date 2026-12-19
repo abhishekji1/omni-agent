@@ -1,15 +1,15 @@
 ---
 title: OmniAgent
 subtitle: Claude Code plugin for end-to-end build, ML and deployment work from one request
-version: 6.5.0
-date: 2026-12-18
+version: 6.6.0
+date: 2026-12-19
 author: K. Abhishek
 ---
 
 # 1. Overview
 OmniAgent is a Claude Code plugin. You describe a software, data or ML project in one message, and it plans, builds, tests, runs, deploys and documents it. It asks for everything it needs in one intake message, picks a size tier, runs specialist roles as Claude Code subagents with a separate reviewer, and deploys to Hugging Face Spaces or AWS EC2 with GitHub Actions CI/CD.
 
-Version 6.5.0 adds three things to the 6.4 line: an LLM priority list with automatic fallback that returns to your first choice after its limit resets, a Word documentation file for every project that is rebuilt after every change, and the patterns that carry all LLM keys to a deployment.
+Version 6.6.0 adds a `Documentations/` folder of PDFs to every project: a Project Blueprint (written by OmniAgent when you give none), a Resources and Quotas list, a User Manual with real sample inputs and outputs, and a Failure Report when a run fails. Version 6.5.0 added the LLM priority list with automatic fallback and the Word documentation that is rebuilt after every change.
 
 **Status:** the plugin's scripts are tested offline in a cloud workspace (section 15). The LLM router and the Word generator have not yet run against live provider accounts or on the owner's Windows PC.
 
@@ -24,9 +24,10 @@ Version 6.5.0 adds three things to the 6.4 line: an LLM priority list with autom
 | 6.4.1 | 2026-12-18 | Key 2 recorded as a teammate's account | 8 |
 | 6.4.2 | 2026-12-18 | Any number of accounts, next account with room on any limit | 8 |
 | 6.5.0 | 2026-12-18 | LLM priority list and router, Word documentation for every project, LLM_* secret patterns | 1, 6, 9, 10, 11, 12, 13, 15, 16 |
+| 6.6.0 | 2026-12-19 | Documentations/ PDF pack: blueprint (own one when none is given), resources and quotas, user manual with captured samples, failure report | 1, 3, 4, 7, 10, 12, 13, 15, 16 |
 
 # 3. What OmniAgent does
-A build request is carried out end to end unless you say otherwise: build, test, run locally, deploy, wire CI/CD, check the live deployment, write the Word documentation, report. Saying "local only" stops after the local run.
+A build request is carried out end to end unless you say otherwise: blueprint, build, test, run locally, deploy, wire CI/CD, check the live deployment, write the Word documentation, build the PDF pack in `Documentations/`, report. Saying "local only" stops after the local run.
 
 ## 3.1 Size tiers
 | Tier | Typical request | Roles | State kept | Check-ins with you |
@@ -44,12 +45,13 @@ A build request is carried out end to end unless you say otherwise: build, test,
 5. **Review.** A separate reviewer subagent checks against the acceptance criteria.
 6. **Deploy.** Private Hugging Face Space first, AWS EC2 when the app needs more, GitHub repo and CI proven with one real push.
 7. **Document.** `docs/DOCUMENTATION.md` is written and the Word file is built.
-8. **Report.** Result, Access table, location, run and teardown commands, tests, decisions, blockers, sources.
+8. **PDF pack.** Samples are captured from the running app, and the Project Blueprint, Resources and Quotas and User Manual PDFs are built into `Documentations/`. A failed or partial run gets the Failure Report.
+9. **Report.** Result, Access table, location, run and teardown commands, tests, decisions, blockers, sources.
 
 ## 4.1 Package layout
 ```
 omni-agent/
-  .claude-plugin/plugin.json      plugin manifest (6.5.0)
+  .claude-plugin/plugin.json      plugin manifest (6.6.0)
   docs/                           this documentation
   skills/omni-agent/
     SKILL.md                      what Claude follows
@@ -58,7 +60,7 @@ omni-agent/
     runtime/preflight.py          blueprint and key discovery
     runtime/ledger.py             experiment ledger (L, XL)
     templates/app/                guard, LLM router, tests, JS
-    templates/docs/               doc template, Word builder
+    templates/docs/               doc templates, Word and PDF builders, sample capture
     templates/hf, aws, ci/        deploy scripts, CI workflow
 ```
 
@@ -97,9 +99,9 @@ Known providers: Groq, OpenAI, Cloudflare, Gemini, OpenRouter, Mistral, Together
 | Missing | `LLM_3_Cloudflare_ACCOUNT_ID`; until it is added, Cloudflare is skipped |
 
 # 7. Blueprint builds
-The preflight looks for a blueprint in this order: a path named in the request, the `OMNI_BLUEPRINT_DIR` variable, then `blueprint`, `blueprints`, `docs/blueprint` or `.omni/blueprint` inside the project. With a blueprint, OmniAgent reads every file (Markdown, PDF, Word, PowerPoint, spreadsheets, images, notebooks), writes `REQUIREMENTS.md` with the source of every requirement and an acceptance test, and reports coverage of the MUST items at the end. Without one, it works from the request and does not ask for one.
+The preflight looks for a blueprint in this order: a path named in the request, the `OMNI_BLUEPRINT_DIR` variable, then `blueprint`, `blueprints`, `docs/blueprint` or `.omni/blueprint` inside the project. With a blueprint, OmniAgent reads every file (Markdown, PDF, Word, PowerPoint, spreadsheets, images, notebooks), writes `REQUIREMENTS.md` with the source of every requirement and an acceptance test, and reports coverage of the MUST items at the end. Without one, it works from the request and does not ask for one; it writes its own blueprint (`docs/pdf-source/BLUEPRINT.md`) as a draft before building and finishes it as built. On later runs the preflight finds that file and the mode becomes "generated blueprint + query".
 
-Precedence when sources disagree: your current request, then the blueprint, then `preferences.yaml`, then plugin defaults. Every disagreement is listed in the intake with the recommended resolution.
+Precedence when sources disagree: your current request, then your blueprint, then OmniAgent's own blueprint from an earlier run, then `preferences.yaml`, then plugin defaults. Every disagreement is listed in the intake with the recommended resolution.
 
 # 8. Account fallback for resources
 For anything created under an account with a per-account limit (Spaces and ZeroGPU slots, model repos, Kaggle sessions, cloud instances), OmniAgent checks each account in number order at intake and places the resource on the first one with room. If a create or start step later fails because the account is full, quota is used up, the key is rejected or the account is suspended, it moves to the next account and logs why. One account owns each whole resource, including its secrets and CI token. Training moves only at a checkpoint. If every account is full, only that step stops.
@@ -127,10 +129,20 @@ Every app that calls an LLM uses `llm_router.py`.
 ## 9.3 The one rule kept
 A second key of the same LLM provider is used only when the first key itself is rejected. On a rate limit or quota, the router moves to the next provider instead of cycling keys of the same provider, because providers' terms forbid that and can ban every account involved.
 
-# 10. Project documentation in Word
+# 10. Project documentation
 Every project gets `docs/DOCUMENTATION.md` (the source) and `docs/<Title>_Documentation.docx` (built by `scripts/build_docx.py`). The document covers overview, version history, requirements, architecture, stack, structure, setup, configuration, LLM providers, API, data and models, testing, deployment, access, operations and limitations.
 
 After every later change to the project, in the same turn: bump the version, add a version-history row, rewrite only the affected sections, rebuild the Word file and commit both. The build refuses to write a file that contains anything that looks like a key or token. This document follows the same rule for OmniAgent itself.
+
+## 10.1 Documentations folder (PDF pack)
+Every project also gets a top-level `Documentations/` folder that holds PDFs only, built by `scripts/build_pdf.py` (reportlab) from Markdown sources in `docs/pdf-source/`, at the end of every run that completes, deploys or fails, with the same version as the Word file.
+
+| PDF | Contents | Built when |
+|---|---|---|
+| Project Blueprint | Goals, architecture, and for each model and tool: resources, licence, hardware, why chosen, alternatives, how it works, and a plain-language example | Every run; drafted after intake when you gave no blueprint |
+| Resources and Quotas | What is used for which component, every LLM, hosting, CI and library with its limit, reset, current use, cost and source date; teardown commands | Success or partial |
+| User Manual and Sample Tests | Every feature with steps, real inputs and outputs captured by `capture_samples.py` from the local and live app, messages, limits, FAQ | Success or partial |
+| Project Failure Report | Phase that failed, error excerpt, root cause, attempts, what works, resources left running and their cost, what is needed, how to resume | Failed or partial; set to resolved when a later run succeeds |
 
 # 11. Deployment and CI/CD
 | Target | When | Secrets |
@@ -147,7 +159,7 @@ Repos and Spaces are private by default. Nothing is deployed, published or paid 
 | EXECUTE goal | Full run: preflight, intake, build, review, deploy, document, report |
 | DEPLOY project | Deployment only, for an app that already runs locally |
 | PREFLIGHT | Shows the mode, key families, LLM priority list and blueprint files, without building |
-| DOCS project | Brings the documentation in line with the project and rebuilds the Word file |
+| DOCS project | Brings the documentation in line with the project, captures the samples again, and rebuilds the Word file and the PDFs |
 | RECRUIT goal | Picks the smallest team, without building |
 | CREATE PROFILE role | Writes a reusable role profile |
 | AUDIT artifact | Prioritized findings with evidence |
@@ -168,6 +180,9 @@ Selected keys from `config/preferences.yaml`:
 | `documentation` | `word_docx` | Word documentation for every project |
 | `documentation_update` | `every_change` | Rebuilt in the same turn as each change |
 | `blueprint_missing` | `proceed_with_request_only` | Never asks for a blueprint |
+| `blueprint_when_missing` | `write_own` | Writes `docs/pdf-source/BLUEPRINT.md` itself |
+| `documentations_dir` | `Documentations` | PDF pack folder, PDFs only |
+| `samples` | `captured_from_running_app` | User-manual samples are real responses |
 | `deployment.visibility` | `private` | Public only on request |
 
 # 14. Safety rules
@@ -187,6 +202,9 @@ Selected keys from `config/preferences.yaml`:
 | `build_docx.py` | Template and sample builds, Word schema validation, PDF render, secret scan refusal | All passed |
 | `preflight.py` | Fixtures and the current key names | Passed |
 | Deploy script patterns | `LLM_*` expansion with a decoy file present | Passed |
+| `build_pdf.py` (2026-12-19) | Four sources with tables, code, callouts, includes, an image and non-Latin symbols, built on Windows with Calibri; pages rendered and inspected; contents page and bookmarks; secret-scan refusal | Passed |
+| `capture_samples.py` (2026-12-19) | Five cases against a local HTTP server: GET, multipart upload, JSON, error case, CLI command | 5 of 5 passed |
+| `preflight.py` pack detection (2026-12-19) | Generated blueprint mode, open failure report warning | Passed |
 | Live providers | Groq, OpenAI and Cloudflare calls | Not run: the cloud workspace cannot reach them |
 | Windows PC | Full run in Claude Code | Not run yet |
 
@@ -197,3 +215,4 @@ Selected keys from `config/preferences.yaml`:
 - Streaming responses are not in the router yet; it returns whole answers.
 - The local marketplace folder still holds 6.1.1; replace its plugin folder with this version to install through the marketplace.
 - Confirm or rename `KAGGEL_API_KEY_2`.
+- `capture_samples.py` has not yet run against a real Gradio Space; its Gradio path follows the Gradio 5 and 4 HTTP API and gets its live test in the first project that uses it.

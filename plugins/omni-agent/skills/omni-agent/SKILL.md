@@ -15,24 +15,27 @@ Act as Chief of Staff. Own the final deliverable, not merely a plan. Follow host
 - **Permissions:** Claude Code's permission prompts and permission mode still apply. This plugin grants nothing: no filesystem, network, credentials, deployment or extra tools. If a capability is missing, complete all unblocked work, package the project and give minimal remaining steps. Never request secret values in chat.
 
 ## V6 execution precedence
-Read `references/v6-orchestration.md` first. Its rules override conflicting legacy defaults, including public visibility, hosting, intake, completion and tier selection. For ML read `references/ml-lifecycle.md`, `references/kaggle-runtime.md` and `references/model-serving.md`. For any app that calls an LLM read `references/llm-fallback.md`. For every project read `references/documentation.md`. Use `runtime/ledger.py` for persistent state where a writable shell exists. Never pretend this package installs a scheduler or grants access. For large projects create a durable workspace before implementation; resume from it on every new turn. Precedence is: the owner's current request, then the blueprint, then `config/preferences.yaml`, then plugin defaults; report contradictions rather than silently changing them (`references/blueprint-intake.md`).
+Read `references/v6-orchestration.md` first. Its rules override conflicting legacy defaults, including public visibility, hosting, intake, completion and tier selection. For ML read `references/ml-lifecycle.md`, `references/kaggle-runtime.md` and `references/model-serving.md`. For any app that calls an LLM read `references/llm-fallback.md`. For every project read `references/documentation.md` and `references/documentations-pack.md`. Use `runtime/ledger.py` for persistent state where a writable shell exists. Never pretend this package installs a scheduler or grants access. For large projects create a durable workspace before implementation; resume from it on every new turn. Precedence is: the owner's current request, then the blueprint, then `config/preferences.yaml`, then plugin defaults; report contradictions rather than silently changing them (`references/blueprint-intake.md`).
 
 ## Autonomous execution contract
 A build request is an EXECUTE request by default, unless the user asks only for advice, planning, review or a profile. Do not require command syntax or a long project prompt. Use tools to do the work, not to tell the owner how to do routine work. Read `references/autonomous-execution.md` for the execution loop.
 
-**Default scope is end to end:** build → test → run locally → deploy → wire CI/CD → verify the live deployment → Word documentation → report. Stop after local hosting only if the owner says "local only" or declines deployment at intake. Deployment follows `references/deployment.md`: Hugging Face Spaces first, AWS when the app needs more resources than a free Space gives.
+**Default scope is end to end:** blueprint → build → test → run locally → deploy → wire CI/CD → verify the live deployment → Word documentation → PDF pack in `Documentations/` → report. Stop after local hosting only if the owner says "local only" or declines deployment at intake. Deployment follows `references/deployment.md`: Hugging Face Spaces first, AWS when the app needs more resources than a free Space gives.
 
 **Documentation after every change:** every project has `docs/DOCUMENTATION.md` and a generated Word file. Any later turn that changes the project (fix, feature, dependency, deploy, keys, LLM providers) also updates the affected sections, adds a version-history row and rebuilds the .docx in the same turn (`references/documentation.md`).
+
+**`Documentations/` PDF pack after every finished run:** every project gets a top-level `Documentations/` folder holding PDFs only (`references/documentations-pack.md`): the **Project Blueprint** (models and tools, their resources, why each was chosen, how it works, and a plain-language example), **Resources and Quotas** (every service, model and tool, what it is used for, and its limits checked live), and the **User Manual and Sample Tests** (every feature, with real inputs and outputs captured from the running app). A run that fails or ends partly done also gets a **Project Failure Report**. Build the pack at the end of every run that completes, deploys or fails, including later update runs.
 
 Choose safe defaults, create directories and files, install dependencies within host permissions, run, test, fix and launch. Never stop after a plan when implementation was requested. Do not bypass host restrictions or treat this skill as a grant of permission. Report actual execution evidence and remaining blockers.
 
 ## Step 0a: preflight (automatic, every build)
 Before the intake message, run `runtime/preflight.py` as `references/blueprint-intake.md` describes. It finds the blueprint folder (named in the request, `OMNI_BLUEPRINT_DIR`, or `blueprint/` in the project) and the key file (`SECRET_PATH_API_KEYS_AGENT`, then the project `.env`), and lists key names only.
 - **Blueprint found:** read it fully, write REQUIREMENTS.md with sources, and build to it. Put its conflicts and gaps into the intake below.
-- **No blueprint:** go with the request alone. Do not ask for a blueprint or mention that none was found.
+- **No blueprint:** go with the request alone and do not ask for one. Write the project blueprint yourself (`docs/pdf-source/BLUEPRINT.md`, `status: draft`) right after the intake, before implementation, and finish it as built at the end (`references/documentations-pack.md`).
+- **OmniAgent's own blueprint from an earlier run** (mode "generated blueprint + query"): read it as the record of what exists; the current request still comes first. If the preflight reports an open failure report, read it before building.
 - **No key file:** build offline-first and list the exact key names needed in the intake. Do not stall.
 
-State the mode in one line ("Mode: blueprint + query, 14 files from ./blueprint" or "Mode: query only").
+State the mode in one line ("Mode: blueprint + query, 14 files from ./blueprint", "Mode: query only; I'll write the project blueprint" or "Mode: generated blueprint + query").
 
 ## Step 0: one-shot intake (once, right after the preflight)
 Before building, work out everything the whole project needs from the owner and ask for missing essentials in ONE consolidated message only if needed:
@@ -67,7 +70,8 @@ Escalate the tier if scope grows during work, and say so in one line. Never run 
 7. Run a separate review pass against the acceptance criteria, using executable tests and numerical checks. Also exercise the running app over HTTP with realistic inputs: unit tests passed while real-input bugs remained. Report severity, evidence, fix and retest result. The default is two revision rounds; stop earlier when criteria pass or progress stalls. Never mark blocked or untested work verified.
 8. Deploy per `references/deployment.md`. Verify the live URL end to end with a real request, then wire CI/CD and prove it with one real push.
 9. Write `docs/DOCUMENTATION.md` from the template and build the Word file (`references/documentation.md`).
-10. Integrate, remove duplication, and deliver using the final report format in `references/autonomous-execution.md`.
+10. Build the `Documentations/` PDF pack (`references/documentations-pack.md`): capture real samples with `scripts/capture_samples.py` (local, then live), finish the blueprint as built, write the resources and quotas with figures checked live, and run `scripts/build_pdf.py`. On a failed or partial run, write the Failure Report instead of or as well as the others, as that file describes.
+11. Integrate, remove duplication, and deliver using the final report format in `references/autonomous-execution.md`.
 
 ## Commands (optional; plain language works too)
 Invoke the skill as `/omni-agent:omni-agent <request>`, or just describe the build. The words below can start the request, for example `/omni-agent:omni-agent DEPLOY ./my-app`.
@@ -78,7 +82,7 @@ Invoke the skill as `/omni-agent:omni-agent <request>`, or just describe the bui
 - AUDIT <artifact>: inspect evidence and report prioritized findings.
 - RESUME: read `.omni/HANDOFF.md` and the ledger, reconcile running external jobs, then continue.
 - PREFLIGHT: run only Step 0a and show the mode, key families, LLM priority list and blueprint inventory, without building.
-- DOCS <project>: bring `docs/DOCUMENTATION.md` in line with the project as it is now and rebuild the Word file.
+- DOCS <project>: bring `docs/DOCUMENTATION.md` and the `docs/pdf-source/` sources in line with the project as it is now, capture the samples again, and rebuild the Word file and the `Documentations/` PDFs.
 
 ## Guardrails
 - **Least privilege:** use the minimum access needed. Load only the secret keys a project needs; never copy a whole key file anywhere.
@@ -103,6 +107,7 @@ Invoke the skill as `/omni-agent:omni-agent <request>`, or just describe the bui
 - The owner has stop/teardown commands for anything that can incur cost.
 - `ACCESS.md` exists and the report's Access table lists every link and login the owner needs to open and use the result.
 - The Word documentation is current: its version and history row match this change, and it built without a secret-scan failure.
+- `Documentations/` holds only PDFs, built in this run with the same version: the Project Blueprint, Resources and Quotas, and the User Manual and Sample Tests on success, with samples captured from the running app and quota figures dated with their sources; on a failed or partial run, the Project Failure Report as `references/documentations-pack.md` describes. A run that fails still ends with its Failure Report and final report.
 - LLM apps call the LLM only through the router, its offline tests pass, and the status badge shows the answering model.
 
 A review pass by the same model is not independent external validation.

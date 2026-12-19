@@ -2,7 +2,7 @@
 
 OmniAgent is a Claude Code plugin that turns one build request into a project that is built, tested and, if you approve it, deployed. It asks for everything it needs in a single intake message. It then picks a size tier (S, M, L or XL) and runs specialist roles as Claude Code subagents, with a separate reviewer. Large and ML projects get a durable ledger. Deployment goes to Hugging Face Spaces or AWS EC2, with GitHub Actions CI/CD.
 
-This repository is a Claude Code plugin marketplace (`abhi-omni`) that holds one plugin, `omni-agent`. Current version: **6.5.0**.
+This repository is a Claude Code plugin marketplace (`abhi-omni`) that holds one plugin, `omni-agent`. Current version: **6.6.0**.
 
 ## Install
 
@@ -36,7 +36,7 @@ A plain-language request for an end-to-end build also triggers it. The command c
 | `EXECUTE <goal>` | Intake, tier, recruit roles, build, review, deploy, deliver (the default) |
 | `DEPLOY <project>` | Deployment only, for an app that already runs locally |
 | `PREFLIGHT` | Reports the blueprint, key-file and CLI-account checks without building |
-| `DOCS` | Rebuilds the project's Word documentation |
+| `DOCS` | Rebuilds the project's Word documentation and the `Documentations/` PDFs |
 | `RECRUIT <goal>` | Picks the smallest team and its assignments, without building |
 | `CREATE PROFILE <role>` | Writes a reusable role profile |
 | `AUDIT <artifact>` | Reviews an artifact and reports prioritized findings |
@@ -47,7 +47,8 @@ A plain-language request for an end-to-end build also triggers it. The command c
 - **Keys:** put API keys in the dotenv file named by the `SECRET_PATH_API_KEYS_AGENT` user environment variable, or in a project `.env`. Never paste keys into chat.
 - **LLM priority list:** name LLM keys `LLM_1_Groq_API_KEY`, `LLM_2_OpenAI_API_KEY` and so on. Generated apps try them in number order and go back to number 1 after its limit resets.
 - **Several accounts per service:** `NAME_1`, `NAME_2` and so on are treated as separate accounts of one service. When one account is full, a new resource goes on the next account that has room.
-- **Blueprint:** to build from a spec, put its files in a `blueprint/` folder inside the project, or name the folder in the request. Without one, OmniAgent works from the request alone.
+- **Blueprint:** to build from a spec, put its files in a `blueprint/` folder inside the project, or name the folder in the request. Without one, OmniAgent works from the request alone and writes its own blueprint.
+- **Documentation:** every finished run writes a `Documentations/` folder of PDFs into the project: the Project Blueprint (OmniAgent writes its own when you give none), Resources and Quotas, a User Manual with real sample inputs and outputs, and a Failure Report when a run fails. Word developer documentation stays in `docs/`.
 - **Deployment:** sign in to the `gh`, `hf` and `aws` CLIs if you want deployment. Nothing is deployed, published or paid for without your approval at intake.
 
 ## Repository layout
@@ -62,7 +63,7 @@ plugins/omni-agent/
     references/                        orchestration, deployment, ML, LLM fallback, documentation rules
     config/                            default preferences
     runtime/                           ledger.py (SQLite project ledger), preflight.py
-    templates/                         HF Space, AWS EC2, CI, LLM router, docs builder
+    templates/                         HF Space, AWS EC2, CI, LLM router, Word and PDF builders, sample capture
 .github/workflows/validate.yml         CI: manifests, Python tests, shell syntax, secret scan
 ```
 
@@ -72,6 +73,7 @@ Each version is a commit with its own tag and GitHub release. The release carrie
 
 | Version | Date | Package | Highlights |
 |---|---|---|---|
+| [v6.6.0](../../releases/tag/v6.6.0) | 2026-12-19 | Claude Code plugin | `Documentations/` PDF pack: blueprint, resources and quotas, user manual with captured samples, failure report |
 | [v6.5.0](../../releases/tag/v6.5.0) | 2026-12-18 | Claude Code plugin | LLM priority-list router with fallback; Word documentation for every project |
 | [v6.4.2](../../releases/tag/v6.4.2) | 2026-12-18 | Claude Code plugin | Blueprint auto-detection, `preflight.py`, multi-account resource placement (includes v6.4.0 and v6.4.1) |
 | [v6.3.0](../../releases/tag/v6.3.0) | 2026-12-18 | Claude Code plugin | Numbered key families, map keys to tool variables at use time |

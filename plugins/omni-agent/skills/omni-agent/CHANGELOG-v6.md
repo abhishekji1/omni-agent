@@ -1,3 +1,13 @@
+# v6.6.0 (2026-12-19)
+- Every project gets a top-level `Documentations/` folder holding PDFs only, built at the end of every run that completes, deploys or fails, including later update runs (`references/documentations-pack.md`):
+  - **Project Blueprint**: goals, acceptance criteria, architecture, and for each model and tool its resources, licence, hardware, why it was chosen, alternatives rejected, how it works, and a `[!LAYMAN]` plain-language example;
+  - **Resources and Quotas**: what is used for which component, every LLM, hosting, CI and library with its limit, reset, current use, cost and the date and source each figure was checked; teardown commands;
+  - **User Manual and Sample Tests**: every feature with steps, and real inputs and outputs captured from the running app (local, then live);
+  - **Project Failure Report** on failed or partial runs: failed phase, error excerpt, root cause, fix attempts, what works, resources left running and their cost, what is needed, how to resume; set to resolved by a later successful run.
+- No owner blueprint: OmniAgent writes its own (`docs/pdf-source/BLUEPRINT.md`) as a draft after intake and finishes it as built. Preflight reports the new mode "generated blueprint + query" on later runs, lists the PDF pack, and warns about an open failure report.
+- New templates: `templates/docs/build_pdf.py` (reportlab; title page with status badge, contents page, PDF bookmarks, page n of N, tables, code, callouts, includes, Unicode fonts with ASCII fallback, secret scan), `templates/docs/capture_samples.py` (standard library; HTTP JSON, multipart uploads, Gradio 5/4 API, CLI commands; secrets from `$env:` placeholders, outputs scrubbed), and `templates/docs/pdf/` source templates plus `samples.template.json`.
+- Completion gate, final report, DOCS command and preferences updated. CI builds the PDF templates and runs the sample capture.
+
 # v6.5.0 (2026-12-18)
 - LLM priority list: keys named `LLM_<n>_<Name>_API_KEY` (for example `LLM_1_Groq_API_KEY`, `LLM_2_OpenAI_API_KEY`, `LLM_3_Cloudflare_API_KEY`) are tried in number order across providers. Companions `_ACCOUNT_ID` (Cloudflare), `_MODELS`, `_BASE_URL`.
 - New `templates/app/llm_router.py` (standard library): live model lists per provider, model then provider fallback on rate limits, daily quotas, spend limits, 5xx, timeouts, gone models and rejected keys; cooldowns from `retry-after` and `x-ratelimit-reset-*` headers or 00:00 UTC; back to priority 1 automatically after the reset; `/api/llm/status` and `llm_status.js` check on every page load; optional state file; never cycles keys of one provider on a limit. 18 offline tests.

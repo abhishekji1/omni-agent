@@ -20,6 +20,11 @@ from pathlib import Path
 CRED_ENV_VAR = "SECRET_PATH_API_KEYS_AGENT"
 BLUEPRINT_ENV_VAR = "OMNI_BLUEPRINT_DIR"
 BLUEPRINT_DIR_NAMES = ("blueprint", "blueprints", "docs/blueprint", "docs/blueprints", ".omni/blueprint")
+# Written by OmniAgent itself when the owner gave no blueprint (source of Documentations/*_Project_Blueprint.pdf).
+GENERATED_BLUEPRINT = "docs/pdf-source/BLUEPRINT.md"
+DOCS_PACK_DIR = "Documentations"
+PACK_SOURCES = {"BLUEPRINT.md": "Project Blueprint", "RESOURCES.md": "Resources and Quotas",
+                "USER_MANUAL.md": "User Manual and Sample Tests", "FAILURE_REPORT.md": "Project Failure Report"}
 MAX_FILES = 500
 SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "__pycache__", ".ipynb_checkpoints"}
 
@@ -279,6 +284,42 @@ def find_blueprint(project, explicit):
     return {"status": "none"}, None
 
 
+def _front_matter(path):
+    meta = {}
+    try:
+        text = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return meta
+    if text.startswith("---"):
+        end = text.find("\n---", 3)
+        for line in text[3:end if end != -1 else 0].splitlines():
+            line = re.sub(r"\s+#.*$", "", line)
+            if ":" in line:
+                k, v = line.split(":", 1)
+                meta[k.strip().lower()] = v.strip().strip('"')
+    return meta
+
+
+def documentation_pack(project):
+    """State of the PDF pack: which sources exist, their version and status, and the PDFs already built."""
+    proj = Path(project)
+    src_dir = proj / Path(GENERATED_BLUEPRINT).parent
+    out_dir = proj / DOCS_PACK_DIR
+    sources = []
+    for name, doc in PACK_SOURCES.items():
+        f = src_dir / name
+        if f.is_file():
+            m = _front_matter(f)
+            sources.append({"file": f"{src_dir.relative_to(proj).as_posix()}/{name}", "doc": doc,
+                            "version": m.get("version", ""), "status": m.get("status", ""), "date": m.get("date", "")})
+    pdfs = sorted(p.name for p in out_dir.glob("*.pdf")) if out_dir.is_dir() else []
+    others = sorted(p.name for p in out_dir.iterdir() if p.is_file() and p.suffix.lower() != ".pdf") if out_dir.is_dir() else []
+    failed = next((s for s in sources if s["doc"] == "Project Failure Report" and s["status"].lower() in ("failed", "partial")), None)
+    return {"source_dir": src_dir.relative_to(proj).as_posix(), "sources": sources, "out_dir": DOCS_PACK_DIR,
+            "pdfs": pdfs, "non_pdf_files": others, "open_failure": failed,
+            "generated_blueprint": (proj / GENERATED_BLUEPRINT).is_file()}
+
+
 def inventory(root):
     files, skipped_secrets, truncated = [], [], False
     paths = [root] if root.is_file() else sorted(root.rglob("*"))
@@ -323,10 +364,17 @@ def main():
     if bp_path:
         bp_info.update(inventory(bp_path))
 
-    mode = "blueprint + query" if bp_info["status"] == "found" else "query only"
+    pack = documentation_pack(project)
+    if bp_info["status"] == "found":
+        mode = "blueprint + query"
+    elif pack["generated_blueprint"]:
+        mode = "generated blueprint + query"
+    else:
+        mode = "query only"
     keys_mode = "keys available" if families else "no key file: build offline-first, list needed keys at intake"
     out = {"project": project, "mode": mode, "keys_mode": keys_mode,
-           "credentials": cred_info, "key_families": families, "llm_priority": llm_list, "key_warnings": warnings, "blueprint": bp_info}
+           "credentials": cred_info, "key_families": families, "llm_priority": llm_list, "key_warnings": warnings, "blueprint": bp_info,
+           "documentation_pack": pack}
 
     if args.json:
         json.dump(out, sys.stdout, indent=2)
@@ -363,8 +411,18 @@ def main():
             print(f"  ! skipped secret-looking file: {s} (not read; move it out of the blueprint)")
     elif b["status"] in ("empty", "missing"):
         print(f"Blueprint: {b['status']} at {b['path']} ({b['origin']}); going with the request only")
+    elif pack["generated_blueprint"]:
+        print(f"Blueprint: none from the owner; OmniAgent's own blueprint from an earlier run: {GENERATED_BLUEPRINT}")
     else:
-        print("Blueprint: none; going with the request only")
+        print(f"Blueprint: none; going with the request only (OmniAgent writes {GENERATED_BLUEPRINT})")
+    if pack["sources"] or pack["pdfs"]:
+        srcs = ", ".join(f"{s['doc']} v{s['version'] or '?'} ({s['status'] or 'no status'})" for s in pack["sources"])
+        print(f"Docs pack: {len(pack['pdfs'])} PDFs in {pack['out_dir']}/; sources: {srcs or 'none'}")
+        if pack["open_failure"]:
+            f = pack["open_failure"]
+            print(f"  ! last run left a failure report ({f['status']}, {f['date']}): read {f['file']} before building")
+        if pack["non_pdf_files"]:
+            print(f"  ! {pack['out_dir']}/ should hold PDFs only; also found: {', '.join(pack['non_pdf_files'])}")
 
 
 if __name__ == "__main__":

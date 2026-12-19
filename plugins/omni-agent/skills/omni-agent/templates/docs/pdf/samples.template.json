@@ -1,0 +1,50 @@
+{
+  "base_url": "http://127.0.0.1:7860",
+  "cases": [
+    {
+      "id": "S1",
+      "feature": "Health check",
+      "description": "The app is up and reports its version",
+      "method": "GET",
+      "path": "/api/health",
+      "expect_status": 200
+    },
+    {
+      "id": "S2",
+      "feature": "<Main feature>",
+      "description": "<A typical request a user would make>",
+      "method": "POST",
+      "path": "/api/<endpoint>",
+      "json": {"<field>": "<realistic value>"},
+      "expect_status": 200,
+      "expect_contains": ["<text the answer must contain>"],
+      "show": ["<response fields worth showing>"]
+    },
+    {
+      "id": "S3",
+      "feature": "<Upload feature>",
+      "description": "<Upload a sample file>",
+      "method": "POST",
+      "path": "/api/upload",
+      "file": {"field": "file", "path": "samples/<file>"},
+      "expect_status": 200
+    },
+    {
+      "id": "S4",
+      "feature": "<Gradio UI function>",
+      "description": "<Same request through the Gradio API, as the Space serves it>",
+      "gradio": "/<api_name>",
+      "data": ["<input 1>"]
+    },
+    {
+      "id": "S5",
+      "feature": "Error handling",
+      "description": "An empty request gets a clear error, not a crash",
+      "kind": "error case",
+      "method": "POST",
+      "path": "/api/<endpoint>",
+      "json": {},
+      "expect_status": 422
+    }
+  ]
+}

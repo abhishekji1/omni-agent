@@ -12,7 +12,7 @@
    - create the GitHub repo and CI/CD, then prove it with a real push.
 
    Use the Step 0 approvals. Ask again only for actions the intake did not cover, such as paid resources or deletions. Verify each outcome and record its rollback or teardown.
-9. **Document.** Write `docs/DOCUMENTATION.md` from `templates/docs/DOCUMENTATION.template.md` with what was built and verified, and build the Word file with `scripts/build_docx.py` (`references/documentation.md`). On every later change to the project, update it and rebuild it in the same turn.
+9. **Document.** Write `docs/DOCUMENTATION.md` from `templates/docs/DOCUMENTATION.template.md` with what was built and verified, and build the Word file with `scripts/build_docx.py` (`references/documentation.md`). On every later change to the project, update it and rebuild it in the same turn. Then build the `Documentations/` PDF pack (`references/documentations-pack.md`): the Project Blueprint (drafted after intake when the owner gave none), Resources and Quotas, and the User Manual and Sample Tests with samples captured from the running app; on a failed or partial run, the Project Failure Report. A run that cannot finish still writes its Failure Report before the final report.
 10. **Report.** Deliver using the final report format below. Give manual instructions only for actions that genuinely require the owner, such as creating a token on their account or signing in, or that the host cannot perform. Never claim unattended continuation unless the host supports it.
 
 ## Access details (ACCESS.md)
@@ -27,9 +27,9 @@ Every project that produces something the owner opens (a site, app, API, dashboa
 
 ## Final report format
 Keep it short. Use these headings; skip a heading only if it is truly empty, except **Access**, which is always present:
-1. **Result**: one or two sentences on what was built and deployed, and whether acceptance criteria passed. On blueprint runs add **Blueprint coverage**: MUSTs met / total, and each unmet or partly met requirement with the reason.
+1. **Result**: one or two sentences on what was built and deployed, and whether acceptance criteria passed. On blueprint runs add **Blueprint coverage**: MUSTs met / total, and each unmet or partly met requirement with the reason. On a failed or partial run, say what failed and name the Failure Report PDF.
 2. **Access** (mandatory, as a table): every link from `ACCESS.md` with its status (live and verified, local and running, local and stopped with its start command, not deployed and why), then each app login with role and username. Show login passwords in the report when the owner asked for them at intake or later, or when the account exists only on the owner's machine; otherwise give the path to `ACCESS.md`. Never show provider API keys or tokens; name them and where they are stored.
-3. **Where it is locally**: project path, main entry point, and the Word documentation file with its version.
+3. **Where it is locally**: project path, main entry point, the Word documentation file with its version, and the `Documentations/` folder with each PDF in it.
 4. **How to run / operate**: minimal commands, including stop and destroy for anything that can cost money.
 5. **Tests**: what ran, pass/fail counts, what was mocked vs live, what was not run and why.
 6. **Decisions and assumptions**: key choices, especially defaults taken without asking and facts verified live.

@@ -15,6 +15,13 @@ Adapted from the TXT RAG reference run (2026-12). Copy them into the project and
 | `app/llm_status.js` | `app/static/llm_status.js` | Calls `/api/llm/status` on every page load and shows the answering model |
 | `docs/DOCUMENTATION.template.md` | `docs/DOCUMENTATION.md` | Section layout for the project documentation |
 | `docs/build_docx.py` | `scripts/build_docx.py` | Builds the Word file from `docs/DOCUMENTATION.md` (python-docx), with a secret scan |
+| `docs/build_pdf.py` | `scripts/build_pdf.py` | Builds every `docs/pdf-source/*.md` with a `doc:` field into `Documentations/` (reportlab): title page with status badge, contents, bookmarks, page numbers, tables, code, callouts, includes, secret scan |
+| `docs/capture_samples.py` | `scripts/capture_samples.py` | Runs `samples.json` against the running app (HTTP, uploads, Gradio API, CLI) and writes the real inputs and outputs for the user manual |
+| `docs/pdf/BLUEPRINT.template.md` | `docs/pdf-source/BLUEPRINT.md` | Project Blueprint: models and tools, resources, why chosen, plain-language examples |
+| `docs/pdf/RESOURCES.template.md` | `docs/pdf-source/RESOURCES.md` | Resources and Quotas: what is used for which component, limits checked live, teardown |
+| `docs/pdf/USER_MANUAL.template.md` | `docs/pdf-source/USER_MANUAL.md` | User Manual and Sample Tests: features, steps, captured samples, messages, FAQ |
+| `docs/pdf/FAILURE_REPORT.template.md` | `docs/pdf-source/FAILURE_REPORT.md` | Project Failure Report for failed or partial runs |
+| `docs/pdf/samples.template.json` | `docs/pdf-source/samples.json` | Sample cases for `capture_samples.py` |
 
 ## What the project needs
 - **Docker:** a `Dockerfile` that listens on `APP_PORT` (default 7860), with a health endpoint, `/api/health` by default (set `HEALTH_PATH=/` for a Gradio-only app).
