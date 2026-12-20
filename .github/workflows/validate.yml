@@ -28,6 +28,7 @@ jobs:
           assert mkt["plugins"][0]["name"] == plugin["name"], "marketplace and plugin names differ"
           top = re.search(r"^# v(\S+)", pathlib.Path("plugins/omni-agent/skills/omni-agent/CHANGELOG-v7.md").read_text(), re.M).group(1)
           assert top == plugin["version"], f"plugin.json {plugin['version']} != CHANGELOG-v7.md {top}"
+          assert len(plugin["description"]) <= 500, f"plugin description is {len(plugin['description'])} characters; the Claude app allows 500"
           print("plugin", plugin["name"], plugin["version"], "OK")
           EOF
 

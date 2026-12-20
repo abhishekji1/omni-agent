@@ -1,7 +1,7 @@
 ---
 title: OmniAgent
 subtitle: Claude Code plugin for end-to-end build, ML and deployment work from one request
-version: 7.0.0
+version: 7.0.1
 date: 2026-12-20
 author: K. Abhishek
 ---
@@ -27,6 +27,7 @@ Version 7.0.0 adds the README showcase: every project with a GitHub repo gets a 
 | 6.6.0 | 2026-12-19 | Documentations/ PDF pack: blueprint (own one when none is given), resources and quotas, user manual with captured samples, failure report | 1, 3, 4, 7, 10, 12, 13, 15, 16 |
 | 6.7.0 | 2026-12-20 | Performance Metrics PDF, measure_performance.py, router probe() | 1, 4, 10, 13, 15, 16 |
 | 7.0.0 | 2026-12-20 | README showcase: demo video and hero GIF recorded from the live app, live link, release, weekly live check; Space card moved to deploy/hf/README.md; Description pack: architecture PNG, Interview Guide, Project Documentation | 1, 3, 4, 5, 10, 11, 12, 13, 15, 16 |
+| 7.0.1 | 2026-12-20 | Plugin description shortened to the Claude app's 500-character limit; CI checks it | 2 |
 
 # 3. What OmniAgent does
 A build request is carried out end to end unless you say otherwise: blueprint, build, test, run locally, deploy, wire CI/CD, check the live deployment, write the Word documentation, build the PDF pack in `Documentations/`, build the Description pack, build the README showcase, report. Saying "local only" stops after the local run.
@@ -55,7 +56,7 @@ A build request is carried out end to end unless you say otherwise: blueprint, b
 ## 4.1 Package layout
 ```
 omni-agent/
-  .claude-plugin/plugin.json      plugin manifest (7.0.0)
+  .claude-plugin/plugin.json      plugin manifest (7.0.1)
   docs/                           this documentation
   skills/omni-agent/
     SKILL.md                      what Claude follows

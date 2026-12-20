@@ -2,7 +2,7 @@
 
 OmniAgent is a Claude Code plugin that turns one build request into a project that is built, tested and, if you approve it, deployed. It asks for everything it needs in a single intake message. It then picks a size tier (S, M, L or XL) and runs specialist roles as Claude Code subagents, with a separate reviewer. Large and ML projects get a durable ledger. Deployment goes to Hugging Face Spaces or AWS EC2, with GitHub Actions CI/CD.
 
-This repository is a Claude Code plugin marketplace (`abhi-omni`) that holds one plugin, `omni-agent`. Current version: **7.0.0**.
+This repository is a Claude Code plugin marketplace (`abhi-omni`) that holds one plugin, `omni-agent`. Current version: **7.0.1**.
 
 ## Install
 
@@ -78,6 +78,7 @@ Each version is a commit with its own tag and GitHub release. The release carrie
 
 | Version | Date | Package | Highlights |
 |---|---|---|---|
+| [v7.0.1](../../releases/tag/v7.0.1) | 2026-12-20 | Claude Code plugin | Plugin description under the Claude app's 500-character upload limit |
 | [v7.0.0](../../releases/tag/v7.0.0) | 2026-12-20 | Claude Code plugin | README showcase (demo video and GIF from the live app, live link, release, live check); Description pack (architecture PNG, interview guide, project documentation) |
 | [v6.7.0](../../releases/tag/v6.7.0) | 2026-12-20 | Claude Code plugin | Performance Metrics PDF: pings, load capacity, sleep and cold start, LLM speed, model metrics |
 | [v6.6.0](../../releases/tag/v6.6.0) | 2026-12-19 | Claude Code plugin | `Documentations/` PDF pack: blueprint, resources and quotas, user manual with captured samples, failure report |
