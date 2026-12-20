@@ -1,0 +1,38 @@
+{
+  "_comment": "Copy to .description/architecture.json and replace every box with what was actually built and measured. Lanes, rows and edges are free: drop the training lane for an app without a model, add a lane for a second deployment. null leaves a gap in a row. An edge end \"@2\" points at lane 2's edge straight above or below the other box.",
+  "title": "<Title> v<x.y>: system architecture",
+  "subtitle": "<input> in, <output> out",
+  "lanes": [
+    {"title": "1  Offline: data and models  (<where it ran, hardware>)", "color": "blue",
+     "rows": [
+       [{"id": "data", "title": "<Dataset>", "text": "<size, classes, split>"},
+        {"id": "train", "title": "<train script>", "text": "<framework version, key settings, seed>"},
+        {"id": "eval", "title": "Held-out test set", "text": "<metric and value, measured once>"},
+        {"id": "registry", "title": "<Model store>", "text": "<weights, metrics.json, checksums>", "color": "purple"}]
+     ]},
+    {"title": "2  Online: the app  (<host, hardware, UI>)", "color": "green",
+     "rows": [
+       [{"id": "user", "title": "User (browser)", "text": "<what they give>", "color": "red"},
+        {"id": "ui", "title": "<UI entry file>", "text": "<UI + limits, what is stored>"},
+        {"id": "core", "title": "<core module>", "text": "<main step>"},
+        {"id": "llm", "title": "LLM router", "text": "<provider 1 -> 2 -> 3>", "color": "purple"}],
+       [null, {"id": "out", "title": "<Output>", "text": "<what the user gets back>"},
+        {"id": "store", "title": "<data or catalogue>", "text": "<rows, source>", "color": "purple"}, null]
+     ]},
+    {"title": "3  CI/CD  (GitHub Actions on every push to main)", "color": "orange",
+     "rows": [
+       [{"id": "push", "title": "git push", "text": "github.com/<owner>/<repo>"},
+        {"id": "test", "title": "Tests", "text": "<n> tests, <what is mocked>"},
+        {"id": "deploy", "title": "Deploy", "text": "<script>: allow-list upload only"}]
+     ]}
+  ],
+  "edges": [
+    {"from": "data", "to": "train"}, {"from": "train", "to": "eval"}, {"from": "eval", "to": "registry"},
+    {"from": "user", "to": "ui"}, {"from": "ui", "to": "core"}, {"from": "core", "to": "llm"},
+    {"from": "core", "to": "store", "color": "purple", "label": "lookup"},
+    {"from": "core", "to": "out"}, {"from": "out", "to": "user", "color": "red", "label": "result", "bend": -0.15},
+    {"from": "registry", "to": "core", "style": "dashed", "color": "purple", "label": "loads weights"},
+    {"from": "push", "to": "test"}, {"from": "test", "to": "deploy"},
+    {"from": "deploy", "to": "@2", "color": "orange", "label": "new build"}
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "base_url": "http://127.0.0.1:8098",
+  "viewport": {"width": 1280, "height": 720},
+  "blur": [".email"],
+  "step_pause": 0.4,
+  "target_seconds": [3, 30],
+  "steps": [
+    {"id": "open", "goto": "/index.html", "caption": "Fixture: open the app", "wait": 1},
+    {"id": "upload", "upload": "#file", "files": ["tests/fixtures/demo/sample.txt"]},
+    {"id": "ask", "fill": {"placeholder": "Ask a question"}, "text": "What is 1.0?", "caption": "Ask a question"},
+    {"id": "pw", "fill": "#pw", "text": "$env:DEMO_PASSWORD"},
+    {"id": "send", "click": {"role": "button", "name": "Ask"}},
+    {"id": "answer", "wait_for": {"text": "[1]"}, "timeout": 10, "caption": "A cited answer", "wait": 1},
+    {"id": "shot", "screenshot": "answer.png"}
+  ],
+  "hero": {"from": "ask", "seconds": 4},
+  "gif": {"width": 800, "fps": 10, "max_mb": 2}
+}

@@ -9,15 +9,16 @@
 8. **Deploy.** Unless the owner said "local only", follow `references/deployment.md`:
    - choose HF or AWS and harden the app for public use;
    - deploy and verify the live URL with a real request;
-   - create the GitHub repo and CI/CD, then prove it with a real push.
+   - create the GitHub repo and CI/CD, then prove it with a real push;
+   - after the documentation (step 9), build the README showcase (`references/readme-showcase.md`): demo recorded from the live app, README hero and live link, repo metadata, release, live check.
 
    Use the Step 0 approvals. Ask again only for actions the intake did not cover, such as paid resources or deletions. Verify each outcome and record its rollback or teardown.
-9. **Document.** Write `docs/DOCUMENTATION.md` from `templates/docs/DOCUMENTATION.template.md` with what was built and verified, and build the Word file with `scripts/build_docx.py` (`references/documentation.md`). On every later change to the project, update it and rebuild it in the same turn. Then build the `Documentations/` PDF pack (`references/documentations-pack.md`): the Project Blueprint (drafted after intake when the owner gave none), Resources and Quotas, the User Manual and Sample Tests with samples captured from the running app, and Performance Metrics measured with `scripts/measure_performance.py`; on a failed or partial run, the Project Failure Report. A run that cannot finish still writes its Failure Report before the final report.
+9. **Document.** Write `docs/DOCUMENTATION.md` from `templates/docs/DOCUMENTATION.template.md` with what was built and verified, and build the Word file with `scripts/build_docx.py` (`references/documentation.md`). On every later change to the project, update it and rebuild it in the same turn. Then build the `Documentations/` PDF pack (`references/documentations-pack.md`): the Project Blueprint (drafted after intake when the owner gave none), Resources and Quotas, the User Manual and Sample Tests with samples captured from the running app, and Performance Metrics measured with `scripts/measure_performance.py`; on a failed or partial run, the Project Failure Report. A run that cannot finish still writes its Failure Report before the final report. Then build the Description pack (architecture PNG, Interview Guide, Project Documentation; `references/description-pack.md`) and, when there is a GitHub repo, the README showcase (`references/readme-showcase.md`).
 10. **Report.** Deliver using the final report format below. Give manual instructions only for actions that genuinely require the owner, such as creating a token on their account or signing in, or that the host cannot perform. Never claim unattended continuation unless the host supports it.
 
 ## Access details (ACCESS.md)
 Every project that produces something the owner opens (a site, app, API, dashboard, notebook, model repo) gets an `ACCESS.md` in the project root, listed in `.gitignore` before the first commit. Update it whenever a URL, account or credential changes. It holds:
-- **Links:** local URL(s) with the start command, live URL(s) with permanence, admin or dashboard URL, API docs URL (for example `/docs`), GitHub repo, CI runs page, HF Space or model repo, cloud console pages for created resources.
+- **Links:** local URL(s) with the start command, live URL(s) with permanence, admin or dashboard URL, API docs URL (for example `/docs`), GitHub repo (its README is the showcase), the release with the demo video, CI and live-check runs pages, HF Space or model repo, cloud console pages for created resources.
 - **App logins:** every account the app needs to be used (admin, demo user, test user): role, username or email, and password.
   - Generate passwords randomly (at least 16 characters). Never use guessable samples such as `admin123`, even locally.
   - Public deployments get their own password, set through the host's secret store, never the local one.
@@ -29,11 +30,11 @@ Every project that produces something the owner opens (a site, app, API, dashboa
 Keep it short. Use these headings; skip a heading only if it is truly empty, except **Access**, which is always present:
 1. **Result**: one or two sentences on what was built and deployed, and whether acceptance criteria passed. On blueprint runs add **Blueprint coverage**: MUSTs met / total, and each unmet or partly met requirement with the reason. On a failed or partial run, say what failed and name the Failure Report PDF.
 2. **Access** (mandatory, as a table): every link from `ACCESS.md` with its status (live and verified, local and running, local and stopped with its start command, not deployed and why), then each app login with role and username. Show login passwords in the report when the owner asked for them at intake or later, or when the account exists only on the owner's machine; otherwise give the path to `ACCESS.md`. Never show provider API keys or tokens; name them and where they are stored.
-3. **Where it is locally**: project path, main entry point, the Word documentation file with its version, and the `Documentations/` folder with each PDF in it.
+3. **Where it is locally**: project path, main entry point, the Word documentation file with its version, the `Documentations/` folder with each PDF in it, `docs/media/` with the demo video and GIF, their length and size, and the Description pack folder with its three files.
 4. **How to run / operate**: minimal commands, including stop and destroy for anything that can cost money.
 5. **Tests**: what ran, pass/fail counts, what was mocked vs live, what was not run and why.
 6. **Decisions and assumptions**: key choices, especially defaults taken without asking and facts verified live.
-7. **Blockers and next actions for the owner**: only items that genuinely need the owner (credentials, sign-ins, approvals), each with one concrete step.
+7. **Blockers and next actions for the owner**: only items that genuinely need the owner (credentials, sign-ins, approvals), each with one concrete step. Web-only showcase steps (the social preview upload, an inline README video) are listed as optional.
 8. **Sources**: links used for architecture, hosting or model choices.
 
 ## Example: TXT RAG webpage (reference run)

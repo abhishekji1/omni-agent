@@ -13,11 +13,13 @@ DOCUMENTATION.md is the source of truth; never edit the .docx by hand (it is reg
     version: 1.2.0
     date: 2026-12-18
     author: K. Abhishek
+    header: Documentation          # optional: the label after the title in the page header
     ---
 
 Supported Markdown: # to #### headings, paragraphs, - and * bullets (nested by 2 or 4 spaces), 1. numbered lists,
 pipe tables, ``` code blocks, > notes, ![caption](relative/path.png) images, [text](url) links, **bold**, *italic*,
-`code`, and a line with only `\\pagebreak` for a page break. The build refuses to write a file that contains
+`code`, and a line with only `\\pagebreak` for a page break. A quote block that starts with `> [!KIND] Optional title`
+becomes a shaded box: NOTE, TIP, READ ("Read this first"), SAY ("Say it like this"), WARNING, LAYMAN ("In plain words"). The build refuses to write a file that contains
 something that looks like an API key or token.
 """
 from __future__ import annotations
@@ -292,7 +294,7 @@ def header_footer(doc, meta):
     sec = doc.sections[0]
     sec.different_first_page_header_footer = True
     hp = sec.header.paragraphs[0]
-    hp.text = f"{meta.get('title', '')}  |  Documentation"
+    hp.text = f"{meta.get('title', '')}  |  {meta.get('header', 'Documentation')}"
     hp.alignment = WD_ALIGN_PARAGRAPH.RIGHT
     for r in hp.runs:
         r.font.size, r.font.color.rgb = Pt(9), GREY
@@ -449,6 +451,29 @@ def add_table(doc, rows):
     doc.add_paragraph().paragraph_format.space_after = Pt(2)
 
 
+CALLOUTS = {"NOTE": ("Note", "E8EEF7"), "TIP": ("Tip", "E8F5E9"), "READ": ("Read this first", "FFF4D6"),
+            "SAY": ("Say it like this", "E8F5E9"), "WARNING": ("Warning", "FDECEA"), "LAYMAN": ("In plain words", "F3E8FD")}
+CALLOUT_RE = re.compile(r"^>\s*\[!([A-Za-z]+)\]\s*(.*)$")
+
+
+def add_callout(doc, kind: str, title: str, lines):
+    label, fill = CALLOUTS.get(kind.upper(), (kind.title(), "EEEEEE"))
+    t = doc.add_table(rows=1, cols=1)
+    t.alignment = WD_TABLE_ALIGNMENT.CENTER
+    cell = t.rows[0].cells[0]
+    set_cell_fill(cell, fill)
+    head = cell.paragraphs[0]
+    head.paragraph_format.space_after = Pt(3)
+    r = head.add_run(title or label)
+    r.bold, r.font.color.rgb = True, ACCENT
+    for line in lines:
+        par = cell.add_paragraph()
+        par.paragraph_format.space_after = Pt(3)
+        m = re.match(r"^([-*]|\d+\.)\s+(.*)", line)
+        add_inline(par, ("\u2022 " + m.group(2)) if m and not m.group(1)[0].isdigit() else line)
+    doc.add_paragraph().paragraph_format.space_after = Pt(2)
+
+
 def add_code(doc, lines):
     par = doc.add_paragraph()
     pf = par.paragraph_format
@@ -558,6 +583,15 @@ def render_body(doc, body: str, src_dir: Path):
             add_inline(p, m.group(1))
             p.paragraph_format.space_after = Pt(2)
             i += 1
+            continue
+        cm = CALLOUT_RE.match(s)
+        if cm:
+            flush()
+            box, i = [], i + 1
+            while i < len(lines) and lines[i].strip().startswith(">"):
+                box.append(lines[i].strip()[1:].strip())
+                i += 1
+            add_callout(doc, cm.group(1), cm.group(2).strip(), [b for b in box if b])
             continue
         if s.startswith(">"):
             flush()

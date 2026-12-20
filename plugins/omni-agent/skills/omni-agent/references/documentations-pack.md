@@ -46,7 +46,7 @@ One row per external thing the project uses: every LLM and model, hosting, compu
 - **Real samples only.** Write `docs/pdf-source/samples.json` with one case per feature, at least one edge case and at least one error case (a case with `"kind": "error case"` and its expected status). Start the app, then run `python scripts/capture_samples.py`; it calls the app over HTTP (FastAPI routes, uploads, Gradio API) or runs CLI commands, and writes `samples_local.md`, which the manual includes. After deployment run it again with `--base-url <live URL> --environment live` for `samples_live.md`. For a private Space pass the token as a header `"Authorization": "Bearer $env:HF_TOKEN"`: the value comes from the environment and is never written out.
 - A case that fails stays in the manual with its warning. Fix the app or correct the expectation and capture again; never edit a captured output by hand. Delete the live section when nothing is deployed.
 - Logins appear by role and username only; passwords stay in `ACCESS.md`.
-- Screenshots are optional: add them when a browser tool is available and the UI is the main way in, as PNG files in `docs/pdf-source/images/`.
+- Screenshots: when the project has a UI, the `screenshot` steps of the demo journey (`scripts/record_demo.py`, `references/readme-showcase.md`) save PNGs to `docs/pdf-source/images/`; use them in the feature sections. Without the recorder, add them when a browser tool is available.
 
 ## Performance Metrics
 Every figure comes from a measurement run of `scripts/measure_performance.py`, never from an estimate. Fill section 1 (headline numbers) and the interpretation sections from `performance_local.json` and `performance_live.json`.

@@ -14,8 +14,9 @@ Every project OmniAgent builds gets a Word document that describes the whole pro
   2. Add a row to **Version history**: version, date, one-line change, sections updated.
   3. Rewrite only the sections the change affects, so the document describes the project as it is now, not a diary. Remove anything that is no longer true.
   4. Rebuild: `python scripts/build_docx.py`. A build that fails the secret scan is a blocker: remove the value, never weaken the scan.
-  5. Commit the .md and .docx with the code change.
-  6. At the end of the run, rebuild the `Documentations/` PDFs with the same version (`references/documentations-pack.md`).
+  5. Update the sections of the GitHub `README.md` that the change makes untrue (features, quick start, keys, URLs, stack; `references/readme-showcase.md`), and re-record the demo when the UI or the main flow changed visibly.
+  6. Commit the .md and .docx with the code change.
+  7. At the end of the run, rebuild the `Documentations/` PDFs and the Description pack with the same version (`references/documentations-pack.md`, `references/description-pack.md`).
 - **No change to the project, no update.** Answering a question about the project does not touch the document.
 
 ## Content rules
@@ -25,7 +26,7 @@ Every project OmniAgent builds gets a Word document that describes the whole pro
 - Keep it readable: short paragraphs, tables for lists of like things, a diagram where flow matters (render Mermaid or draw.io to PNG and reference it as `![caption](images/x.png)`).
 
 ## Checking the build
-After building, confirm the file opens: `python -c "import docx; docx.Document('docs/<file>.docx')"`. If LibreOffice is available, convert it to PDF and look at a couple of pages. Word refreshes the table of contents and page numbers when the file opens (it may ask to update fields; choose Yes).
+After building, confirm the file opens: `python -c "import docx; docx.Document('docs/<file>.docx')"`, then render a couple of pages with `python scripts/render_docx.py docs/<file>.docx --pages 1-3` (from `templates/docs/render_docx.py`: LibreOffice, else Microsoft Word on Windows; then pdftoppm or PyMuPDF) and look at them. Word refreshes the table of contents and page numbers when the file opens (it may ask to update fields; choose Yes).
 
 ## Final report
 Add the documentation path and its version under **Where it is locally**, and list it in the Access table as a local file.

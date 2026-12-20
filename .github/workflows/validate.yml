@@ -26,8 +26,8 @@ jobs:
           mkt = json.loads(pathlib.Path(".claude-plugin/marketplace.json").read_text())
           plugin = json.loads(pathlib.Path("plugins/omni-agent/.claude-plugin/plugin.json").read_text())
           assert mkt["plugins"][0]["name"] == plugin["name"], "marketplace and plugin names differ"
-          top = re.search(r"^# v(\S+)", pathlib.Path("plugins/omni-agent/skills/omni-agent/CHANGELOG-v6.md").read_text(), re.M).group(1)
-          assert top == plugin["version"], f"plugin.json {plugin['version']} != CHANGELOG-v6.md {top}"
+          top = re.search(r"^# v(\S+)", pathlib.Path("plugins/omni-agent/skills/omni-agent/CHANGELOG-v7.md").read_text(), re.M).group(1)
+          assert top == plugin["version"], f"plugin.json {plugin['version']} != CHANGELOG-v7.md {top}"
           print("plugin", plugin["name"], plugin["version"], "OK")
           EOF
 
@@ -35,7 +35,7 @@ jobs:
         run: head -1 "$SKILL/SKILL.md" | grep -qx -- '---'
 
       - name: Python compiles
-        run: python -m py_compile $SKILL/runtime/*.py $SKILL/templates/app/*.py $SKILL/templates/hf/*.py $SKILL/templates/docs/*.py
+        run: python -m py_compile $SKILL/runtime/*.py $SKILL/templates/app/*.py $SKILL/templates/hf/*.py $SKILL/templates/docs/*.py $SKILL/templates/demo/*.py $SKILL/templates/description/*.py
 
       - name: LLM router tests
         run: python -m unittest discover -s "$SKILL/templates/app" -p 'test_*.py' -v
@@ -69,6 +69,99 @@ jobs:
           ls -l Documentations
           printf -- '---\ndoc: Leak\ntitle: T\n---\nkey gsk_%s\n' "$(printf 'a%.0s' {1..24})" > docs/pdf-source/LEAK.md
           if python "$GITHUB_WORKSPACE/$T/build_pdf.py" --only LEAK.md; then echo "secret scan did not refuse"; exit 1; fi
+
+      - name: Templates parse (workflows, demo journey)
+        run: |
+          pip install --quiet pyyaml
+          python - <<'EOF'
+          import json, pathlib, yaml
+          skill = pathlib.Path("plugins/omni-agent/skills/omni-agent")
+          for f in sorted((skill / "templates/ci").glob("*.yml")):
+              wf = yaml.safe_load(f.read_text(encoding="utf-8"))
+              assert "jobs" in wf and True in wf, f"{f}: not a workflow"
+              print("workflow OK", f.name)
+          cfg = json.loads((skill / "templates/demo/demo.template.json").read_text(encoding="utf-8"))
+          assert cfg["steps"] and cfg["target_seconds"] == [60, 90], "demo template"
+          print("demo template OK,", len(cfg["steps"]), "steps")
+          EOF
+
+      - name: Live check script handles up and down URLs
+        run: |
+          python - <<'EOF'
+          import pathlib, yaml
+          wf = yaml.safe_load(pathlib.Path("plugins/omni-agent/skills/omni-agent/templates/ci/live-check.yml").read_text())
+          pathlib.Path("/tmp/check.sh").write_text(wf["jobs"]["check"]["steps"][0]["run"])
+          EOF
+          python -m http.server 8097 --bind 127.0.0.1 > /dev/null 2>&1 &
+          sleep 2
+          export TRIES=2 WAIT_S=1 HF_TOKEN= GITHUB_OUTPUT=/tmp/out GITHUB_STEP_SUMMARY=/tmp/summary
+          LIVE_URLS="http://127.0.0.1:8097/" bash -e /tmp/check.sh
+          if LIVE_URLS="http://127.0.0.1:8097/ http://127.0.0.1:9/" bash -e /tmp/check.sh; then echo "a dead URL passed"; exit 1; fi
+          grep -q "127.0.0.1:9/: \*\*HTTP 000" /tmp/out
+          kill %1
+
+      - name: Space card upload plan
+        run: |
+          P="$RUNNER_TEMP/space"
+          mkdir -p "$P/app" "$P/deploy/hf" "$P/.venv"
+          echo "# GitHub README" > "$P/README.md"
+          printf -- '---\nsdk: gradio\n---\n' > "$P/deploy/hf/README.md"
+          touch "$P/app/main.py" "$P/gradio_app.py" "$P/requirements.txt" "$P/.env" "$P/.venv/x.py"
+          python "$SKILL/templates/hf/deploy_space.py" --space o/n --folder "$P" --dry-run | tee /tmp/plan
+          grep -qx "README.md  <- deploy/hf/README.md" /tmp/plan
+          if grep -q "\.env\|\.venv" /tmp/plan; then echo "secret or venv file in the upload"; exit 1; fi
+
+      - name: Demo recorder records a fixture page
+        run: |
+          pip install --quiet playwright imageio-ffmpeg
+          python -m playwright install --with-deps chromium
+          python "$SKILL/templates/demo/record_demo.py" --check
+          python -m http.server 8098 --bind 127.0.0.1 --directory tests/fixtures/demo > /dev/null 2>&1 &
+          sleep 2
+          O="$RUNNER_TEMP/media"
+          DEMO_PASSWORD=ci-fixture-only python "$SKILL/templates/demo/record_demo.py" --config tests/fixtures/demo/demo.json --out "$O" --images "$O/images"
+          for f in demo.mp4 demo.gif demo-poster.png social-preview.png demo_report.json images/answer.png; do test -s "$O/$f"; done
+          python -c "import json,sys; r=json.load(open(sys.argv[1])); assert 3 <= r['duration_s'] <= 30 and r['hero']['mb'] <= 2 and not r['warnings'], r" "$O/demo_report.json"
+          python "$SKILL/templates/demo/record_demo.py" --from-video "$O/demo.mp4" --config "$O/none.json" --out "$O"
+          python - <<'EOF'
+          import json
+          cfg = json.load(open("tests/fixtures/demo/demo.json"))
+          cfg["steps"] = [cfg["steps"][0], {"id": "leak", "fill": {"placeholder": "Ask a question"}, "text": "$env:DEMO_PASSWORD"}]
+          json.dump(cfg, open("/tmp/leak.json", "w"))
+          cfg["steps"] = [cfg["steps"][0], {"id": "never", "wait_for": {"text": "no such text"}, "timeout": 2}]
+          json.dump(cfg, open("/tmp/never.json", "w"))
+          EOF
+          if DEMO_PASSWORD=x python "$SKILL/templates/demo/record_demo.py" --config /tmp/leak.json --out /tmp/o1; then echo "env value typed into a visible field"; exit 1; fi
+          if python "$SKILL/templates/demo/record_demo.py" --config /tmp/never.json --out /tmp/o2; then echo "timed-out wait still recorded"; exit 1; fi
+          test -z "$(ls -A /tmp/o1)$(ls -A /tmp/o2)"
+          kill %1
+
+      - name: Description pack builds and is placed
+        run: |
+          pip install --quiet matplotlib python-docx
+          T="$SKILL/templates/description"
+          W="$RUNNER_TEMP/ws"
+          for case in withdesc nodesc; do
+            P="$W/$case/SolarScopeAI"
+            mkdir -p "$P/docs/pdf-source" "$P/.description"
+            printf -- '---\ntitle: SolarScope AI\n---\n' > "$P/docs/DOCUMENTATION.md"
+            cp "$T/architecture.template.json" "$P/.description/architecture.json"
+            cp "$T/INTERVIEW_GUIDE.template.md" "$P/.description/INTERVIEW_GUIDE.md"
+            cp "$T/PROJECT_DOCUMENTATION.template.md" "$P/.description/PROJECT_DOCUMENTATION.md"
+            git -C "$P" init -q
+          done
+          mkdir -p "$W/withdesc/Description/SolarScope_Description"
+          echo keep > "$W/withdesc/Description/SolarScope_Description/notes.txt"
+          python "$T/build_description.py" --project "$W/withdesc/SolarScopeAI" --where | grep -q "this project's existing folder"
+          python "$T/build_description.py" --project "$W/withdesc/SolarScopeAI"
+          D="$W/withdesc/Description/SolarScope_Description"
+          for f in SolarScope_AI_Architecture.png SolarScope_AI_Interview_Guide.docx SolarScope_AI_Project_Documentation.docx notes.txt; do test -s "$D/$f"; done
+          test -s "$W/withdesc/SolarScopeAI/docs/pdf-source/images/architecture.png"
+          python "$T/build_description.py" --project "$W/nodesc/SolarScopeAI"
+          P="$W/nodesc/SolarScopeAI"
+          test -s "$P/Description/SolarScope_AI_Description/SolarScope_AI_Interview_Guide.docx"
+          if git -C "$P" status --porcelain --untracked-files=all | grep -iE "description/|\.description"; then echo "pack or sources visible to git"; exit 1; fi
+          python -c "import docx,sys; d=docx.Document(sys.argv[1]); assert len(d.tables) >= 3" "$D/SolarScope_AI_Interview_Guide.docx"
 
       - name: Preflight runs
         run: python "$SKILL/runtime/preflight.py" --project . --json > /dev/null

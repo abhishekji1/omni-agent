@@ -52,7 +52,7 @@ Copy `templates/app/guard.py` and wire it into every request path, in both front
 - **Account check:** before storing an HF token for CI, run `HfApi(token=...).whoami()` and confirm that its namespace, or its fine-grained scope, covers the Space owner. A token from a different account cannot deploy, and the CI step only fails later.
 
 ## 5. Hugging Face deploy
-1. Generate the Space's `README.md` front-matter:
+1. Write the Space card `deploy/hf/README.md` from `templates/hf/SPACE_README.template.md` (`deploy_space.py` uploads it as the Space's `README.md`; the GitHub `README.md` stays free of front matter, `references/readme-showcase.md`). Its front matter:
    ```yaml
    ---
    title: <Name>
@@ -67,7 +67,7 @@ Copy `templates/app/guard.py` and wire it into every request path, in both front
    short_description: <max ~60 chars>
    ---
    ```
-2. Run `python templates/hf/deploy_space.py --space OWNER/NAME --secrets-from <keys.env> --secret-keys "LLM_*" --include "app/*.py" --include "gradio_app.py" ...`. It creates the Space on ZeroGPU (`exist_ok`), sets the secrets, and uploads an **explicit allow-list** of files, so `.env`, `.venv` and `.git` never leave the machine.
+2. Run `python templates/hf/deploy_space.py --space OWNER/NAME --secrets-from <keys.env> --secret-keys "LLM_*" --include "app/*.py" --include "gradio_app.py" ...`. It creates the Space on ZeroGPU (`exist_ok`), sets the secrets, and uploads an **explicit allow-list** of files in one commit, so `.env`, `.venv` and `.git` never leave the machine. Run it with `--dry-run` first to see the file list.
 3. Poll `get_space_runtime(space).stage` until it reaches `RUNNING`. On a `*_ERROR` stage, read `runtime.raw["errorMessage"]`.
 4. Verify end to end with `gradio_client.Client(space).predict(..., api_name="/<fn>")` and check the answer content, not just HTTP 200. Also `curl https://<owner>-<name>.hf.space/`.
 
@@ -86,7 +86,7 @@ Larger instances, GPU instances (g4dn and similar) or an Elastic IP need the cos
 S3 and databases: add them only when the app needs persistent data. Do not create storage just because it's available.
 
 ## 7. GitHub repo and CI/CD
-- Create the repo with `gh repo create <name> --private --source . --remote origin --push` (use `--public` only if the owner opted in at intake), and set its homepage to the live URL.
+- Create the repo with `gh repo create <name> --private --source . --remote origin --push` (use `--public` only if the owner opted in at intake). Its homepage, description, topics, README, release and live check come in the README showcase step (`references/readme-showcase.md`).
 - A private repo means the EC2 `user-data` clone must authenticate. Either the owner opts into a public repo, or you store a read-only deploy key or fine-grained token in SSM and adapt `user-data.sh` to use it. The shipped template assumes a public repo.
 - Add a `.gitattributes` with `* text=auto eol=lf` *before* the first commit. Shell scripts with CRLF line endings break on Linux.
 - Mark scripts executable with `git update-index --chmod=+x`.
@@ -96,7 +96,7 @@ S3 and databases: add them only when the app needs persistent data. Do not creat
   - `deploy-ec2`: on `main`, authenticating with **GitHub OIDC** (no AWS keys in GitHub), then running `ssm send-command` against the instance tagged `App=<name>`, and skipping cleanly if it's stopped.
 - Before writing the workflow, look up current action majors with `gh api repos/actions/checkout/releases/latest -q .tag_name`, and do the same for `actions/setup-python` and `aws-actions/configure-aws-credentials`. Old majors produce Node deprecation warnings.
 - **OIDC trust:** newer repos use the **immutable subject** format `repo:owner@<id>/name@<id>`. Read the real prefix with `gh api repos/OWNER/REPO/actions/oidc/customization/sub -q .sub_claim_prefix` and build the `sub` condition from it. `aws_ec2.sh ci-setup` does this. A trust policy built on `repo:owner/name` fails with "Not authorized to perform sts:AssumeRoleWithWebIdentity".
-- **Proof:** make one real push and watch it (`gh run watch <id> --exit-status`). Then confirm the deployed commit on each target: for HF, `list_repo_commits(space, repo_type="space")[0].title`; for EC2, a read-only `ssm send-command` running `git -C /opt/<app> log -1`.
+- **Proof:** make one real push that touches a deployed file (README, `docs/` and `Documentations/` changes do not trigger CI, by `paths-ignore`) and watch it (`gh run watch <id> --exit-status`). Then confirm the deployed commit on each target: for HF, `list_repo_commits(space, repo_type="space")[0].title`; for EC2, a read-only `ssm send-command` running `git -C /opt/<app> log -1`.
 
 ## 8. Live verification checklist
 - [ ] Health endpoint, or the Space stage is `RUNNING`.
@@ -106,6 +106,7 @@ S3 and databases: add them only when the app needs persistent data. Do not creat
 - [ ] Secrets are not in the repo (scan the staged diff), not in logs, and the secret file on the server is root-only.
 - [ ] CI is green on a real push, and each target runs that commit.
 - [ ] Every URL and app login in `ACCESS.md` was opened or signed into once on the live deployment.
+- [ ] After the README showcase: the README's live link, full-demo link and badges open, and `live-check` ran green once.
 - [ ] Teardown commands are given (`aws_ec2.sh stop|destroy`, or deleting the Space).
 
 ## 9. Report additions

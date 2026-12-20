@@ -10,6 +10,8 @@ name: CI
 on:
   push:
     branches: [main]
+    # README, demo media and documentation commits do not redeploy (the Space card is deploy/hf/README.md).
+    paths-ignore: ["README.md", "docs/**", "Documentations/**", "LICENSE"]
   pull_request:
 
 permissions:

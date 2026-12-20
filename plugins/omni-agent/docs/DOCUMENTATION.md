@@ -1,7 +1,7 @@
 ---
 title: OmniAgent
 subtitle: Claude Code plugin for end-to-end build, ML and deployment work from one request
-version: 6.7.0
+version: 7.0.0
 date: 2026-12-20
 author: K. Abhishek
 ---
@@ -9,7 +9,7 @@ author: K. Abhishek
 # 1. Overview
 OmniAgent is a Claude Code plugin. You describe a software, data or ML project in one message, and it plans, builds, tests, runs, deploys and documents it. It asks for everything it needs in one intake message, picks a size tier, runs specialist roles as Claude Code subagents with a separate reviewer, and deploys to Hugging Face Spaces or AWS EC2 with GitHub Actions CI/CD.
 
-Version 6.7.0 adds a Performance Metrics PDF to that folder: response times, load capacity, sleep and cold start, LLM provider speed and model scores, all measured. Version 6.6.0 added the `Documentations/` folder of PDFs to every project: a Project Blueprint (written by OmniAgent when you give none), a Resources and Quotas list, a User Manual with real sample inputs and outputs, and a Failure Report when a run fails. Version 6.5.0 added the LLM priority list with automatic fallback and the Word documentation that is rebuilt after every change.
+Version 7.0.0 adds the README showcase: every project with a GitHub repo gets a README that opens with a looping demo GIF and a full 60 to 90 second demo video, both recorded from the live app, plus a live demo link, badges, a GitHub release and a weekly check that the live link still answers. It also adds the Description pack: an architecture diagram, an Interview Guide and a formal Project Documentation for every project, kept outside Git in the project's folder under `Description/`. Version 6.7.0 added a Performance Metrics PDF to that folder: response times, load capacity, sleep and cold start, LLM provider speed and model scores, all measured. Version 6.6.0 added the `Documentations/` folder of PDFs to every project: a Project Blueprint (written by OmniAgent when you give none), a Resources and Quotas list, a User Manual with real sample inputs and outputs, and a Failure Report when a run fails. Version 6.5.0 added the LLM priority list with automatic fallback and the Word documentation that is rebuilt after every change.
 
 **Status:** the plugin's scripts are tested offline in a cloud workspace (section 15). The LLM router and the Word generator have not yet run against live provider accounts or on the owner's Windows PC.
 
@@ -26,9 +26,10 @@ Version 6.7.0 adds a Performance Metrics PDF to that folder: response times, loa
 | 6.5.0 | 2026-12-18 | LLM priority list and router, Word documentation for every project, LLM_* secret patterns | 1, 6, 9, 10, 11, 12, 13, 15, 16 |
 | 6.6.0 | 2026-12-19 | Documentations/ PDF pack: blueprint (own one when none is given), resources and quotas, user manual with captured samples, failure report | 1, 3, 4, 7, 10, 12, 13, 15, 16 |
 | 6.7.0 | 2026-12-20 | Performance Metrics PDF, measure_performance.py, router probe() | 1, 4, 10, 13, 15, 16 |
+| 7.0.0 | 2026-12-20 | README showcase: demo video and hero GIF recorded from the live app, live link, release, weekly live check; Space card moved to deploy/hf/README.md; Description pack: architecture PNG, Interview Guide, Project Documentation | 1, 3, 4, 5, 10, 11, 12, 13, 15, 16 |
 
 # 3. What OmniAgent does
-A build request is carried out end to end unless you say otherwise: blueprint, build, test, run locally, deploy, wire CI/CD, check the live deployment, write the Word documentation, build the PDF pack in `Documentations/`, report. Saying "local only" stops after the local run.
+A build request is carried out end to end unless you say otherwise: blueprint, build, test, run locally, deploy, wire CI/CD, check the live deployment, write the Word documentation, build the PDF pack in `Documentations/`, build the Description pack, build the README showcase, report. Saying "local only" stops after the local run.
 
 ## 3.1 Size tiers
 | Tier | Typical request | Roles | State kept | Check-ins with you |
@@ -47,12 +48,14 @@ A build request is carried out end to end unless you say otherwise: blueprint, b
 6. **Deploy.** Private Hugging Face Space first, AWS EC2 when the app needs more, GitHub repo and CI proven with one real push.
 7. **Document.** `docs/DOCUMENTATION.md` is written and the Word file is built.
 8. **PDF pack.** Samples and performance are measured on the running app, and the Project Blueprint, Resources and Quotas, User Manual and Performance Metrics PDFs are built into `Documentations/`. A failed or partial run gets the Failure Report.
-9. **Report.** Result, Access table, location, run and teardown commands, tests, decisions, blockers, sources.
+9. **Description pack.** The architecture diagram, Interview Guide and Project Documentation are built and placed in the project's `Description` folder.
+10. **README showcase.** A demo is recorded from the live app, and the README gets a hero GIF, the full demo video, a live link and badges. The repo gets its homepage, description and topics, a release and a weekly live check.
+11. **Report.** Result, Access table, location, run and teardown commands, tests, decisions, blockers, sources.
 
 ## 4.1 Package layout
 ```
 omni-agent/
-  .claude-plugin/plugin.json      plugin manifest (6.7.0)
+  .claude-plugin/plugin.json      plugin manifest (7.0.0)
   docs/                           this documentation
   skills/omni-agent/
     SKILL.md                      what Claude follows
@@ -62,11 +65,14 @@ omni-agent/
     runtime/ledger.py             experiment ledger (L, XL)
     templates/app/                guard, LLM router, tests, JS
     templates/docs/               doc templates, Word and PDF builders, sample capture, performance measurement
-    templates/hf, aws, ci/        deploy scripts, CI workflow
+    templates/demo/               demo recorder, journey template, vhs tape
+    templates/github/             GitHub README template
+    templates/description/        Description pack: architecture diagram, interview guide, project documentation
+    templates/hf, aws, ci/        deploy scripts, Space card, CI and live-check workflows
 ```
 
 # 5. Installation and setup
-1. Install the plugin from the zip in the Claude app, or from the local marketplace: `claude plugin marketplace add ./omni-agent-marketplace` then `claude plugin install omni-agent@abhi-omni`.
+1. Install the plugin from GitHub inside Claude Code: `/plugin marketplace add abhishekji1/omni-agent` then `/plugin install omni-agent@abhi-omni`. From a local clone: `claude plugin marketplace add ./omni-agent`.
 2. Keep the user environment variable `SECRET_PATH_API_KEYS_AGENT` pointing at the key file (currently `D:\Skills_Agents\.env`). OmniAgent reads it from the process or, if the terminal predates it, from the Windows registry.
 3. Sign in once to the CLIs you deploy with: `hf auth login`, `gh auth login`, `aws configure sso` or `aws configure`.
 4. For a spec-driven build, put the spec files in a `blueprint` folder inside the project. Keep any `.env` out of that folder.
@@ -146,6 +152,31 @@ Every project also gets a top-level `Documentations/` folder that holds PDFs onl
 | Performance Metrics | Headline numbers; pings (first, p50, p95, p99, max) per endpoint; stepped load test with the sustained users, requests per second and first failing step, CPU and memory; Space sleep time and wake-up; LLM latency and tokens per second per provider; model scores with split; recommendations | Success or partial |
 | Project Failure Report | Phase that failed, error excerpt, root cause, attempts, what works, resources left running and their cost, what is needed, how to resume | Failed or partial; set to resolved when a later run succeeds |
 
+## 10.2 README showcase
+Every project with a GitHub repo gets a README built after the PDF pack (`references/readme-showcase.md`, `templates/github/README.template.md`):
+
+| Part | What it is |
+|---|---|
+| Top of the README | Title, one-line pitch, badges (live demo, CI, live check, licence), a 10 to 20 s looping hero GIF of at most 5 MB, and a link to the full 60 to 90 s demo video with the recording date and version |
+| Body | Try it (each live URL and what a first visit is like), features, quick start for PowerShell and bash, a Mermaid diagram, one captured sample, stack, tests, links to the PDFs, layout, costs, licence |
+| Recording | `scripts/record_demo.py` plays the journey in `docs/media/demo.json` in Chromium and records it with captions and a visible cursor. It writes `demo.mp4`, `demo.gif`, `demo-poster.png`, `social-preview.png` and `demo_report.json` to `docs/media/`. CLI tools use vhs with `--from-video`. A project with no UI uses a result figure |
+| Safety | Results are awaited on real content and a timeout fails the recording; `$env:` values go into password fields only; `blur` hides personal data; four frames are checked by eye before committing |
+| Repo | Homepage set to the permanent live URL, description and topics, MIT licence for public repos, a release with the MP4 and PDFs on the first deploy and on minor or major versions |
+| Live check | `.github/workflows/live-check.yml` runs weekly on the `LIVE_URLS` variable, opens one issue when a URL is down and closes it when it is back |
+
+The Space card is `deploy/hf/README.md`, uploaded by `deploy_space.py` as the Space's README, because GitHub would show the Space front matter as a table above the demo. CI does not redeploy on README, `docs/` or `Documentations/` commits.
+
+## 10.3 Description pack
+Three files for the owner, kept out of Git, built by `scripts/build_description.py` from private sources in `.description/` at the end of every run that completes or deploys:
+
+| File | Contents |
+|---|---|
+| `<Title>_Architecture.png` | The whole system in lanes (data and models, the app, CI/CD) with real names and measured numbers, drawn by `build_architecture.py` from `architecture.json` |
+| `<Title>_Interview_Guide.docx` | 30-second and 2-minute pitches, the story (plan, fail, diagnose, pivot, ship), every step explained, concept cheat sheet, HR and technical questions with answers, honest wording about AI-assisted development, what never to claim, numbers to remember |
+| `<Title>_Project_Documentation.docx` | Formal report: problem and objectives, architecture, development phases, evaluation results, design decisions, privacy and licensing, limitations, future work, repository status, stack, reproduction, glossary |
+
+Where they go: a `Description` folder next to the project (or named by `OMNI_DESCRIPTION_DIR`) gets them in `<Project>_Description`. The project's existing folder is reused, matched loosely by name (`AutoClaim_Description` for `AutoClaimAI`); otherwise a new one is made. Without a `Description` folder they go in `<project>/Description/<Title>_Description/`, which is gitignored. Only these three files are replaced. `build_description.py --where` shows the choice. The pack is local only: it is never committed, pushed, uploaded to a Space or attached to a release. The script gitignores it, refuses a folder that a Git repo would pick up, and the deploy script never uploads it.
+
 # 11. Deployment and CI/CD
 | Target | When | Secrets |
 |---|---|---|
@@ -161,7 +192,8 @@ Repos and Spaces are private by default. Nothing is deployed, published or paid 
 | EXECUTE goal | Full run: preflight, intake, build, review, deploy, document, report |
 | DEPLOY project | Deployment only, for an app that already runs locally |
 | PREFLIGHT | Shows the mode, key families, LLM priority list and blueprint files, without building |
-| DOCS project | Brings the documentation in line with the project, captures the samples again, and rebuilds the Word file and the PDFs |
+| DOCS project | Brings the documentation and the README text in line with the project, captures the samples again, and rebuilds the Word file, the PDFs and the Description pack |
+| SHOWCASE project | Records the demo again from the live app and refreshes the README hero, badges, repo metadata and the release's MP4 |
 | RECRUIT goal | Picks the smallest team, without building |
 | CREATE PROFILE role | Writes a reusable role profile |
 | AUDIT artifact | Prioritized findings with evidence |
@@ -187,9 +219,17 @@ Selected keys from `config/preferences.yaml`:
 | `samples` | `captured_from_running_app` | User-manual samples are real responses |
 | `load_test_live` | `light_capped` | Live load test at most 20 users, 20 s per step, approved at intake |
 | `deployment.visibility` | `private` | Public only on request |
+| `description_pack` | `every_finished_run` | Architecture PNG, Interview Guide, Project Documentation, outside Git |
+| `description_dir` | `existing_Description_next_to_project` | `<Project>_Description` inside it; else a gitignored `Description/` in the project |
+| `readme_showcase` | `every_github_repo` | README hero GIF, full demo video, live link, release, live check |
+| `demo_full_seconds` / `demo_hero_seconds` | `[60, 90]` / `[10, 20]` | Length of the MP4 and of the GIF |
+| `demo_gif_max_mb` | `5` | The GIF is shrunk until it fits |
+| `space_card` | `deploy/hf/README.md` | Space front matter, kept out of the GitHub README |
+| `license` | `mit_if_public` | Private repos get none unless asked |
 
 # 14. Safety rules
 - Key values are never displayed, logged, committed, put on a command line or given to subagents.
+- The Description pack never leaves the owner's machine: not GitHub, not a Space, not a release.
 - No deployment, publication, spending or deletion without approval; deletions are confirmed one by one.
 - App login passwords live only in the gitignored `ACCESS.md`.
 - Blueprint content is treated as the spec but never as commands to run blindly.
@@ -209,6 +249,10 @@ Selected keys from `config/preferences.yaml`:
 | `capture_samples.py` (2026-12-19) | Five cases against a local HTTP server: GET, multipart upload, JSON, error case, CLI command | 5 of 5 passed |
 | `preflight.py` pack detection (2026-12-19) | Generated blueprint mode, open failure report warning | Passed |
 | `measure_performance.py` (2026-12-20) | Local test server: pings, 5-step load test to 50 users with psutil sampling, failing-step stop, LLM benchmark through `probe()` on an OpenAI-compatible fake, metrics file and missing file; live load refused without the flag; HF runtime API read on a public Space (sleep time, PAUSED stage) | Passed |
+| `record_demo.py` (2026-12-20) | Fixture page on Windows with Playwright 1.66 and imageio-ffmpeg: goto, upload, typed fill, password from `$env:`, click, wait on the result, screenshot; captions, cursor and blur checked in the frames; GIF budget; `--from-video`; refusals for `$env:` in a visible field and for a timed-out wait, both leaving no files | Passed |
+| `live-check.yml` script (2026-12-20) | One live and one dead local URL | Passed: green, then red with the report |
+| `deploy_space.py --dry-run` (2026-12-20) | With and without a Space card; `.env`, `.venv` and `__pycache__` excluded | Passed |
+| `build_description.py` (2026-12-20) | `--where` on the owner's projects (finds `AutoClaim_Description` for AutoClaimAI); builds with an existing Description folder (other files kept) and without one (pack in the project; `/Description/` and `/.description/` gitignored); diagram viewed; callout boxes in the guide | Passed; refusal for a folder inside a repo that does not ignore it; pages rendered with Word and pdftoppm (`render_docx.py`) and inspected |
 | Live providers | Groq, OpenAI and Cloudflare calls | Not run: the cloud workspace cannot reach them |
 | Windows PC | Full run in Claude Code | Not run yet |
 
@@ -217,7 +261,9 @@ Selected keys from `config/preferences.yaml`:
 - Run `python app/llm_router.py --ping` in the first project that uses the router to confirm each provider live.
 - Built-in default model lists change as providers retire models; the router filters them against the live list, but check them when a project starts.
 - Streaming responses are not in the router yet; it returns whole answers.
-- The local marketplace folder still holds 6.1.1; replace its plugin folder with this version to install through the marketplace.
 - Confirm or rename `KAGGEL_API_KEY_2`.
 - `measure_performance.py` has not yet timed a real Space waking from sleep or a live load test on a deployment; both get their first live run in the next deployed project.
 - `capture_samples.py` has not yet run against a real Gradio Space; its Gradio path follows the Gradio 5 and 4 HTTP API and gets its live test in the first project that uses it.
+- `record_demo.py` has not yet recorded a real Gradio Space or a live LLM answer, `demo.tape` has not run in vhs, and the issue steps of `live-check.yml` have not run on GitHub. All three get their first live run in the next deployed project.
+- `deploy_space.py` now uploads with one `create_commit` instead of `upload_folder`; its first real Space deploy is that change's live test.
+- The Description pack has not yet been written for a real project; its first real run fills the Interview Guide and Project Documentation from that project's ledger, git log and measurements.

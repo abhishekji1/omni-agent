@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Demo fixture</title>
+<style>body{font:18px system-ui,sans-serif;max-width:720px;margin:60px auto}input,button{font:inherit;padding:8px}
+#answer{margin-top:24px;min-height:2em}.email{color:#555}</style></head>
+<body>
+<h1>Fixture Q&amp;A</h1>
+<p class="email">signed in as demo@example.com</p>
+<label>Question <input id="q" placeholder="Ask a question" size="40"></label>
+<label>Password <input id="pw" type="password"></label>
+<input type="file" id="file">
+<button id="ask">Ask</button>
+<div id="answer"></div>
+<script>
+document.getElementById('ask').onclick = () => {
+  const q = document.getElementById('q').value;
+  setTimeout(() => { document.getElementById('answer').textContent = 'Answer to "' + q + '" [1]'; }, 800);
+};
+</script>
+</body></html>

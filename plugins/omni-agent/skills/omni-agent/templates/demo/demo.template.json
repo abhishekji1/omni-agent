@@ -1,0 +1,27 @@
+{
+  "_comment": "Copy to docs/media/demo.json. One real user journey, 60 to 90 s in total. Inspect the page to pick targets; prefer role, label and placeholder targets over CSS. Record with a demo account only. See the docstring of scripts/record_demo.py for every step type.",
+  "base_url": "http://127.0.0.1:7860",
+  "viewport": {"width": 1280, "height": 720},
+  "headers": {},
+  "blur": [],
+  "step_pause": 0.9,
+  "typing_delay_ms": 45,
+  "target_seconds": [60, 90],
+  "steps": [
+    {"id": "open", "goto": "/", "caption": "<App name>: <one-line pitch>", "wait": 3},
+    {"id": "upload", "upload": "input[type=file]", "files": ["samples/policy.txt"], "caption": "Upload a TXT file", "wait": 3},
+    {"id": "ask", "fill": {"placeholder": "Ask a question"}, "text": "What is the refund window?", "caption": "Ask a question in plain English"},
+    {"id": "send", "click": {"role": "button", "name": "Ask"}},
+    {"id": "answer", "wait_for": {"text": "[1]"}, "timeout": 90, "caption": "The answer cites the passage it came from", "wait": 5},
+    {"id": "shot-answer", "screenshot": "answer.png"},
+    {"id": "cite", "hover": {"text": "[1]"}, "caption": "Each citation opens its source", "wait": 4},
+    {"id": "ask2", "fill": {"placeholder": "Ask a question"}, "text": "Who do I contact for a claim?", "caption": "Follow-up questions use the same files"},
+    {"id": "send2", "click": {"role": "button", "name": "Ask"}},
+    {"id": "answer2", "wait_for": {"text": "[2]"}, "timeout": 90, "wait": 6},
+    {"id": "status", "hover": "#llm-status", "caption": "The badge shows which model answered", "wait": 4},
+    {"id": "outro", "scroll": "top", "caption": "Try it live: <live URL>", "wait": 4}
+  ],
+  "hero": {"from": "ask", "seconds": 15, "speed": 1.0},
+  "gif": {"width": 960, "fps": 10, "max_mb": 5},
+  "mp4": {"width": 1280, "crf": 26}
+}

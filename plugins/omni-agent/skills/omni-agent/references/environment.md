@@ -13,6 +13,7 @@ Never print tokens, `gh auth token`, or a dump of environment variables. Mask ac
 **CLI discovery:** a CLI installed after the session started is often missing from the session's PATH. Check standard install locations before reporting "not installed", then prepend that directory to PATH for your commands:
 - AWS CLI v2 per-user install: `%LOCALAPPDATA%\Programs\Amazon\AWSCLIV2\`
 - GitHub CLI: `C:\Program Files\GitHub CLI\gh.exe`
+- Document rendering: Microsoft Word (Office16, 32-bit) through PowerShell COM, and `pdftoppm` from MiKTeX at `D:\Program_Files_D\MiKTeX\miktex\bin\x64\pdftoppm.exe`; no LibreOffice. `scripts/render_docx.py` uses both.
 
 ## Credentials
 - **Where keys live:** use the credential file from `config/preferences.yaml`. It may be named by an environment variable. If that variable is set at user level but missing from this process (set after the session started), read it on Windows with `[Environment]::GetEnvironmentVariable('<NAME>','User')`. Strip surrounding quotes from the value.

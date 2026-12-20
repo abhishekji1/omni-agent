@@ -2,7 +2,7 @@
 
 OmniAgent is a Claude Code plugin that turns one build request into a project that is built, tested and, if you approve it, deployed. It asks for everything it needs in a single intake message. It then picks a size tier (S, M, L or XL) and runs specialist roles as Claude Code subagents, with a separate reviewer. Large and ML projects get a durable ledger. Deployment goes to Hugging Face Spaces or AWS EC2, with GitHub Actions CI/CD.
 
-This repository is a Claude Code plugin marketplace (`abhi-omni`) that holds one plugin, `omni-agent`. Current version: **6.7.0**.
+This repository is a Claude Code plugin marketplace (`abhi-omni`) that holds one plugin, `omni-agent`. Current version: **7.0.0**.
 
 ## Install
 
@@ -36,7 +36,8 @@ A plain-language request for an end-to-end build also triggers it. The command c
 | `EXECUTE <goal>` | Intake, tier, recruit roles, build, review, deploy, deliver (the default) |
 | `DEPLOY <project>` | Deployment only, for an app that already runs locally |
 | `PREFLIGHT` | Reports the blueprint, key-file and CLI-account checks without building |
-| `DOCS` | Rebuilds the project's Word documentation and the `Documentations/` PDFs |
+| `DOCS` | Rebuilds the project's Word documentation, the `Documentations/` PDFs, the Description pack and the README text |
+| `SHOWCASE <project>` | Records the README demo again from the live app and refreshes the README hero, repo metadata and release |
 | `RECRUIT <goal>` | Picks the smallest team and its assignments, without building |
 | `CREATE PROFILE <role>` | Writes a reusable role profile |
 | `AUDIT <artifact>` | Reviews an artifact and reports prioritized findings |
@@ -49,6 +50,8 @@ A plain-language request for an end-to-end build also triggers it. The command c
 - **Several accounts per service:** `NAME_1`, `NAME_2` and so on are treated as separate accounts of one service. When one account is full, a new resource goes on the next account that has room.
 - **Blueprint:** to build from a spec, put its files in a `blueprint/` folder inside the project, or name the folder in the request. Without one, OmniAgent works from the request alone and writes its own blueprint.
 - **Documentation:** every finished run writes a `Documentations/` folder of PDFs into the project: the Project Blueprint (OmniAgent writes its own when you give none), Resources and Quotas, a User Manual with real sample inputs and outputs, Performance Metrics (response times, load capacity, sleep and cold start, LLM speed, model scores), and a Failure Report when a run fails. Word developer documentation stays in `docs/`.
+- **Description pack:** every finished run also writes three files for you, kept out of Git: an architecture diagram (PNG), an Interview Guide and a formal Project Documentation (Word). If a `Description` folder exists next to the project, they go in its `<Project>_Description` folder; otherwise in a gitignored `Description/` inside the project. `OMNI_DESCRIPTION_DIR` can name the folder.
+- **README showcase:** every project with a GitHub repo gets a README that opens with a looping demo GIF and a full 60 to 90 s demo video, both recorded from the live app, a live demo link and badges, plus a GitHub release and a weekly check that the live link still answers. The recorder needs `pip install playwright imageio-ffmpeg` and `python -m playwright install chromium` in the project venv; OmniAgent installs them when the host allows it.
 - **Deployment:** sign in to the `gh`, `hf` and `aws` CLIs if you want deployment. Nothing is deployed, published or paid for without your approval at intake.
 
 ## Repository layout
@@ -63,8 +66,10 @@ plugins/omni-agent/
     references/                        orchestration, deployment, ML, LLM fallback, documentation rules
     config/                            default preferences
     runtime/                           ledger.py (SQLite project ledger), preflight.py
-    templates/                         HF Space, AWS EC2, CI, LLM router, Word and PDF builders, sample capture, performance measurement
-.github/workflows/validate.yml         CI: manifests, Python tests, shell syntax, secret scan
+    templates/                         HF Space, AWS EC2, CI and live check, LLM router, Word and PDF builders, sample capture,
+                                       performance measurement, demo recorder, GitHub README, Description pack
+tests/fixtures/demo/                   page and journey the CI records to test the demo recorder
+.github/workflows/validate.yml         CI: manifests, Python tests, PDF pack, demo recording, shell syntax, secret scan
 ```
 
 ## Version history
@@ -73,6 +78,7 @@ Each version is a commit with its own tag and GitHub release. The release carrie
 
 | Version | Date | Package | Highlights |
 |---|---|---|---|
+| [v7.0.0](../../releases/tag/v7.0.0) | 2026-12-20 | Claude Code plugin | README showcase (demo video and GIF from the live app, live link, release, live check); Description pack (architecture PNG, interview guide, project documentation) |
 | [v6.7.0](../../releases/tag/v6.7.0) | 2026-12-20 | Claude Code plugin | Performance Metrics PDF: pings, load capacity, sleep and cold start, LLM speed, model metrics |
 | [v6.6.0](../../releases/tag/v6.6.0) | 2026-12-19 | Claude Code plugin | `Documentations/` PDF pack: blueprint, resources and quotas, user manual with captured samples, failure report |
 | [v6.5.0](../../releases/tag/v6.5.0) | 2026-12-18 | Claude Code plugin | LLM priority-list router with fallback; Word documentation for every project |
@@ -91,9 +97,9 @@ The folder layout changed twice: `omni-agency/` for v3 to v5, a Codex plugin at 
 ## Releasing a new version
 
 1. Edit files under `plugins/omni-agent/`.
-2. Bump `version` in `plugins/omni-agent/.claude-plugin/plugin.json`, and add a section at the top of `plugins/omni-agent/skills/omni-agent/CHANGELOG-v6.md` and of [CHANGELOG.md](CHANGELOG.md).
-3. Commit, tag (`git tag -a v6.x.y -m "..."`) and push with `--follow-tags`. CI checks that the manifest version matches the changelog.
-4. Optionally run `gh release create v6.x.y` with the plugin zip attached.
+2. Bump `version` in `plugins/omni-agent/.claude-plugin/plugin.json`, and add a section at the top of `plugins/omni-agent/skills/omni-agent/CHANGELOG-v7.md` and of [CHANGELOG.md](CHANGELOG.md).
+3. Commit, tag (`git tag -a v7.x.y -m "..."`) and push with `--follow-tags`. CI checks that the manifest version matches the changelog.
+4. Optionally run `gh release create v7.x.y` with the plugin zip attached.
 
 Installed copies pick up the change with `/plugin marketplace update abhi-omni`.
 

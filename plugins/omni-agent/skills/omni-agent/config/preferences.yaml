@@ -1,4 +1,4 @@
-# OmniAgent v6 (Claude Code) local configuration; do not commit if it contains private paths.
+# OmniAgent v7 (Claude Code) local configuration; do not commit if it contains private paths.
 languages: [Python, JavaScript]
 frontend: ReactJS
 backend_preference: FastAPI
@@ -50,6 +50,27 @@ performance: measured                     # scripts/measure_performance.py: ping
 load_test_live: light_capped              # max 20 concurrent users, 20 s per step, approved at intake; never LLM endpoints
 load_test_p95_target_ms: 1000
 load_test_max_error_rate: 0.01
+
+# --- Description pack (outside Git) ---------------------------------------------
+description_pack: every_finished_run   # references/description-pack.md, scripts/build_description.py
+description_files: [architecture_png, interview_guide_docx, project_documentation_docx]
+description_dir: existing_Description_next_to_project   # its <Project>_Description folder (existing or new);
+                                                         # OMNI_DESCRIPTION_DIR overrides; else <project>/Description, gitignored
+description_sources: .description       # private, gitignored
+
+# --- README showcase (GitHub) ----------------------------------------------------
+readme_showcase: every_github_repo      # references/readme-showcase.md; "no demo" at intake skips the recording
+demo_recorder: playwright               # scripts/record_demo.py; vhs for CLI tools; a result figure when there is no UI
+demo_record_from: live                  # the live app once verified; local only when nothing is deployed
+demo_full_seconds: [60, 90]             # docs/media/demo.mp4, linked under the hero
+demo_hero_seconds: [10, 20]             # docs/media/demo.gif, looping, at the top of the README
+demo_gif_max_mb: 5
+demo_media_dir: docs/media
+demo_mp4_home: github_release          # committed to docs/media only when there is no release
+space_card: deploy/hf/README.md         # Space front matter lives here, never in the GitHub README
+github_release: first_deploy_then_minor_and_major
+live_check: weekly                      # templates/ci/live-check.yml with the LIVE_URLS repo variable
+license: mit_if_public                  # private repos: none unless the owner asks
 
 # --- Blueprint ----------------------------------------------------------------
 # Auto-detected every build by runtime/preflight.py. First match wins:
